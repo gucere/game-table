@@ -97,6 +97,76 @@ describe('Şehir Koşusu', () => {
     expect(r.bump).toBeGreaterThan(0);
   });
 
+  it('without tools, no tools appear on the street', () => {
+    const r = S.newRun(seeded(11), false);
+    let seen = 0;
+    for (let i = 0; i < 30 * 60 && !r.over; i++) {
+      S.step(r, 1 / 30, autopilot(r));
+      seen += r.powers.length;
+    }
+    expect(r.z).toBeGreaterThan(900);
+    expect(seen).toBe(0);
+    const t = S.newRun(seeded(11), true);
+    let toolsSeen = 0;
+    for (let i = 0; i < 30 * 60 && !t.over; i++) {
+      S.step(t, 1 / 30, autopilot(t));
+      toolsSeen += t.powers.length;
+    }
+    expect(toolsSeen).toBeGreaterThan(0);
+  });
+
+  it('spring shoes reach a tram roof, and you run along it and drop off the end', () => {
+    const r = S.newRun(seeded(12));
+    r.nextRow = 1e9;
+    r.coins = [];
+    r.springs = 10;
+    r.obstacles = [{ lane: 0, z: 14, len: 9, kind: 'block', look: 0 }];
+    let onRoof = false;
+    for (let i = 0; i < 240 && !r.over && r.z < 30; i++) {
+      S.step(r, 1 / 60, Math.abs(r.z - 7) < 0.15 ? ['jump'] : []);
+      if (r.z > 16 && r.z < 22 && r.y === S.BLOCK_H) onRoof = true;
+    }
+    expect(r.over).toBe(false);
+    expect(onRoof).toBe(true);
+    expect(r.y).toBe(0);
+    // Without the shoes the same jump hits the front of the tram
+    const s = S.newRun(seeded(12));
+    s.nextRow = 1e9;
+    s.obstacles = [{ lane: 0, z: 14, len: 9, kind: 'block', look: 0 }];
+    for (let i = 0; i < 240 && !s.over; i++) S.step(s, 1 / 60, Math.abs(s.z - 7) < 0.15 ? ['jump'] : []);
+    expect(s.over).toBe(true);
+  });
+
+  it('balloons lift you over everything and leave a trail of treats in the sky', () => {
+    const r = S.newRun(seeded(13));
+    r.powers = [{ lane: 0, z: 3, kind: 'balloons' }];
+    for (let i = 0; i < 30 && r.fly === 0; i++) S.step(r, 1 / 30);
+    expect(r.fly).toBeGreaterThan(0);
+    expect(r.coins.filter((c) => c.y > S.FLY_Y).length).toBeGreaterThan(20);
+    // A wall of vehicles under you doesn't matter up there
+    r.obstacles.push({ lane: 0, z: r.z + 20, len: 9, kind: 'block', look: 0 });
+    const before = r.coinCount;
+    for (let i = 0; i < 30 * 4; i++) S.step(r, 1 / 30);
+    expect(r.over).toBe(false);
+    expect(r.y).toBeGreaterThan(4);
+    expect(r.coinCount - before).toBeGreaterThan(10);
+  });
+
+  it('a jump pressed just before landing still happens', () => {
+    const r = S.newRun(seeded(14));
+    r.nextRow = 1e9;
+    r.obstacles = [];
+    S.step(r, 1 / 60, ['jump']);
+    while (r.vy > -9) S.step(r, 1 / 60);
+    S.step(r, 1 / 60, ['jump']);
+    let jumpedAgain = false;
+    for (let i = 0; i < 20; i++) {
+      S.step(r, 1 / 60);
+      if (r.vy > 5) jumpedAgain = true;
+    }
+    expect(jumpedAgain).toBe(true);
+  });
+
   it('a careful player gets far, so the street is always passable', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const r = S.newRun(seeded(seed * 31));
@@ -127,15 +197,23 @@ describe('Şehir Koşusu', () => {
       for (let i = 0; i < 200; i++) S.step(r, 1 / 30, autopilot(r));
       r.magnet = 5;
       r.shield = 1;
-      r.powers.push({ lane: 0, z: r.z + 10, kind: 'double' });
+      for (const kind of ['double', 'balloons', 'springs', 'magnet', 'shield'] as const) r.powers.push({ lane: 0, z: r.z + 10 + r.powers.length * 3, kind });
       calls = 0;
       expect(() => drawRun(ctx, th, r)).not.toThrow();
       expect(calls).toBeGreaterThan(500);
+      // Floating with balloons, then on spring shoes, then crashed while sliding
+      r.fly = 3;
+      r.y = 4;
+      expect(() => drawRun(ctx, th, r)).not.toThrow();
+      r.fly = 0;
+      r.y = 0;
+      r.springs = 5;
+      expect(() => drawRun(ctx, th, r)).not.toThrow();
       r.over = true;
       r.slide = 0.3;
       expect(() => drawRun(ctx, th, r)).not.toThrow();
     }
-    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona']);
+    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia']);
     expect(themeById('nope').id).toBe('istanbul');
   });
 });

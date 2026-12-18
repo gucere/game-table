@@ -10,6 +10,7 @@ import { THEMES, themeById, type Theme } from './themes';
 
 interface RunState {
   score: number | null;
+  tools: boolean;
   coins: number;
   city: string;
 }
@@ -73,8 +74,10 @@ function hud(ctx: CanvasRenderingContext2D, th: Theme, r: S.Run, best: number) {
   // Powers: an icon with a bar running down
   let y = 56;
   for (const [kind, left, total] of [
-    ['magnet', r.magnet, 10],
-    ['double', r.double, 10],
+    ['balloons', r.fly, S.TOOL_TIME.balloons],
+    ['springs', r.springs, S.TOOL_TIME.springs],
+    ['magnet', r.magnet, S.TOOL_TIME.magnet],
+    ['double', r.double, S.TOOL_TIME.double],
     ['shield', r.shield, 1],
   ] as const) {
     if (left <= 0) continue;
@@ -95,14 +98,17 @@ function hud(ctx: CanvasRenderingContext2D, th: Theme, r: S.Run, best: number) {
   ctx.restore();
 }
 
-const EVENT_SOUND = { coin: 'tick', power: 'achievement', jump: null, shield: 'hit', crash: 'lose' } as const;
+const EVENT_SOUND = { coin: 'tick', power: 'achievement', jump: null, land: null, shield: 'hit', crash: 'lose' } as const;
 
-function Game({ theme, onDone }: { theme: Theme; onDone: (score: number, coins: number) => void }) {
+function Game({ theme, tools, onDone }: { theme: Theme; tools: boolean; onDone: (score: number, coins: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const run = useRef(S.newRun(Math.random));
+  const run = useRef(S.newRun(Math.random, tools));
   const queue = useRef<S.Action[]>([]);
   const look = useRef(theme);
   look.current = theme;
+  // The latest callback, so a city picked after the start is the one recorded
+  const done = useRef(onDone);
+  done.current = onDone;
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const state = useRef({ started, paused });
@@ -123,7 +129,7 @@ function Game({ theme, onDone }: { theme: Theme; onDone: (score: number, coins: 
     let lastCoin = 0;
     const best = readBest();
     const loop = (now: number) => {
-      const dt = Math.min(0.033, (now - last) / 1000);
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const r = run.current;
       const { started: go, paused: hold } = state.current;
@@ -145,7 +151,7 @@ function Game({ theme, onDone }: { theme: Theme; onDone: (score: number, coins: 
       if (r.over && !finished) {
         finished = true;
         saveBest(S.finalScore(r));
-        setTimeout(() => onDone(S.finalScore(r), r.coinCount), 1400);
+        setTimeout(() => done.current(S.finalScore(r), r.coinCount), 1400);
       }
       raf = requestAnimationFrame(loop);
     };
@@ -155,7 +161,8 @@ function Game({ theme, onDone }: { theme: Theme; onDone: (score: number, coins: 
       const a = KEYS[e.key];
       if (a) {
         e.preventDefault();
-        press(a);
+        // Holding a key down doesn't repeat the move
+        if (!e.repeat) press(a);
       } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
         if (state.current.started) setPaused((p) => !p);
       }
@@ -235,7 +242,7 @@ function Game({ theme, onDone }: { theme: Theme; onDone: (score: number, coins: 
 }
 
 /** The run with its city picker; the chosen city is remembered with the profile */
-function Play({ onDone }: { onDone: (score: number, coins: number, city: string) => void }) {
+function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins: number, city: string) => void }) {
   const stats = useMyStats();
   const theme = themeById(getPref(stats, 'runCity'));
   return (
@@ -247,7 +254,7 @@ function Play({ onDone }: { onDone: (score: number, coins: number, city: string)
           </button>
         ))}
       </div>
-      <Game theme={theme} onDone={(n, coins) => onDone(n, coins, theme.id)} />
+      <Game theme={theme} tools={tools} onDone={(n, coins) => onDone(n, coins, theme.id)} />
     </div>
   );
 }
@@ -255,30 +262,41 @@ function Play({ onDone }: { onDone: (score: number, coins: number, city: string)
 function Board({ view: v, canMove, onMove }: BoardProps<RunState, RunMove>) {
   if (v.score !== null) return <p className="center">{tx('Score: {score} · {coins} collected in {city}', { score: v.score, coins: v.coins, city: tx(themeById(v.city).name) })}</p>;
   if (!canMove) return null;
-  return <Play onDone={(n, coins, city) => onMove({ type: 'score', n, coins, city })} />;
+  return <Play tools={v.tools} onDone={(n, coins, city) => onMove({ type: 'score', n, coins, city })} />;
 }
 
 export const runner: GameDef<RunState, RunMove, RunState> = {
   id: 'sehir-kosusu',
   name: 'Şehir Koşusu',
-  tagline: 'Run through seven cities: dodge, jump and slide for as long as you can.',
+  tagline: 'Run through cities around the world: dodge, jump and slide for as long as you can.',
   icon: '🏃',
   minPlayers: 1,
   maxPlayers: 1,
   hiddenInfo: false,
   noTurnTimer: true,
+  options: [
+    {
+      id: 'tools',
+      label: 'Mode',
+      default: 'on',
+      choices: [
+        { value: 'on', label: 'With tools' },
+        { value: 'off', label: 'Just running' },
+      ],
+    },
+  ],
   rules:
-    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Now and then you will find a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain or Barcelona. The city only changes the look. Reaching 1000 points counts as a win.',
-  setup: () => ({ score: null, coins: 0, city: THEMES[0].id }),
+    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look. Reaching 1000 points counts as a win.',
+  setup: (ctx) => ({ score: null, tools: ctx.options.tools !== 'off', coins: 0, city: THEMES[0].id }),
   activePlayers: (s) => (s.score === null ? [0] : []),
   view: (s) => s,
   move: (s, _seat: Seat, m) =>
     s.score !== null
       ? 'Game over'
       : m?.type === 'score' && Number.isInteger(m.n) && m.n >= 0
-        ? { score: m.n, coins: Math.max(0, Math.floor(Number(m.coins) || 0)), city: themeById(String(m.city)).id }
+        ? { ...s, score: m.n, coins: Math.max(0, Math.floor(Number(m.coins) || 0)), city: themeById(String(m.city)).id }
         : 'Bad score',
   result: (s): GameResult | null => (s.score === null ? null : { winners: s.score >= 1000 ? [0] : [], message: `Score: ${s.score} 🏃` }),
-  leaderboard: { score: (v) => v.score },
+  leaderboard: { score: (v) => v.score, boardOptions: ['tools'] },
   Board,
 };

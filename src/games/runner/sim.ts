@@ -4,9 +4,10 @@
  */
 
 export type Lane = -1 | 0 | 1;
-/** low: jump over it · high: slide under it · block: a vehicle or stall, change lanes */
+/** low: jump over it · high: slide under it · block: a vehicle or stall, change lanes (or run on its roof) */
 export type ObstacleKind = 'low' | 'high' | 'block';
-export type PowerKind = 'magnet' | 'shield' | 'double';
+/** Tools: a magnet for treats, a shield for one crash, ×2 points, balloons that lift you up, spring shoes */
+export type PowerKind = 'magnet' | 'shield' | 'double' | 'balloons' | 'springs';
 export type Action = 'left' | 'right' | 'jump' | 'slide';
 
 export interface Obstacle {
@@ -35,10 +36,12 @@ export interface Power {
 }
 
 export interface Run {
+  /** Whether tools appear on the street */
+  tools: boolean;
   /** Distance run */
   z: number;
   speed: number;
-  /** Sideways position, sliding towards `lane` */
+  /** Sideways position, easing towards `lane` */
   x: number;
   lane: Lane;
   /** Height of the feet, and upwards speed */
@@ -48,15 +51,21 @@ export interface Run {
   slide: number;
   /** Seconds of a "can't go there" wobble left */
   bump: number;
+  /** A jump pressed just before landing, kept for a moment */
+  jumpBuffer: number;
   obstacles: Obstacle[];
   coins: Coin[];
   powers: Power[];
   coinCount: number;
   score: number;
-  /** Seconds left on each power, and shield charges */
+  /** Seconds left on each tool, and shield charges */
   magnet: number;
   double: number;
   shield: number;
+  fly: number;
+  springs: number;
+  /** Seconds of safety after floating back down */
+  grace: number;
   /** Seconds since the start, for animations */
   time: number;
   /** Where the next row of obstacles goes */
@@ -72,20 +81,27 @@ export const LOW_H = 0.65;
 export const HIGH_BOTTOM = 0.95;
 export const HIGH_TOP = 2.1;
 export const BLOCK_H = 2.3;
+export const FLY_Y = 5;
 const GRAVITY = 32;
 const JUMP_V = 10;
+/** Spring shoes jump high enough to land on a tram roof */
+const SPRING_V = 14.8;
 const SLIDE_TIME = 0.6;
-const LANE_SPEED = 11;
 export const START_SPEED = 13;
 export const MAX_SPEED = 34;
 /** How far ahead the street is laid out */
 export const AHEAD = 110;
 const HALF_DEPTH = 0.35;
+/** Physics runs in small steps so nothing is skipped at top speed */
+const SUBSTEP = 1 / 120;
+export const TOOL_TIME: Record<PowerKind, number> = { magnet: 10, double: 10, shield: 1, balloons: 6, springs: 10 };
+const ROOF_SNAP = 0.15;
 
 export const speedAt = (z: number) => Math.min(MAX_SPEED, START_SPEED + z * 0.011);
 
-export function newRun(random: () => number): Run {
+export function newRun(random: () => number, tools = true): Run {
   const r: Run = {
+    tools,
     z: 0,
     speed: START_SPEED,
     x: 0,
@@ -94,6 +110,7 @@ export function newRun(random: () => number): Run {
     vy: 0,
     slide: 0,
     bump: 0,
+    jumpBuffer: 0,
     obstacles: [],
     coins: [],
     powers: [],
@@ -102,9 +119,12 @@ export function newRun(random: () => number): Run {
     magnet: 0,
     double: 0,
     shield: 0,
+    fly: 0,
+    springs: 0,
+    grace: 0,
     time: 0,
     nextRow: 30,
-    nextPower: 260,
+    nextPower: 220,
     over: false,
     random,
   };
@@ -116,6 +136,7 @@ export function newRun(random: () => number): Run {
 
 const pick = <T>(r: Run, xs: readonly T[]): T => xs[Math.floor(r.random() * xs.length) % xs.length];
 const LANES: Lane[] = [-1, 0, 1];
+const TOOL_KINDS: PowerKind[] = ['magnet', 'shield', 'double', 'balloons', 'springs'];
 
 /** A line of coins along a lane, arcing over anything low in the way */
 function coinLine(r: Run, lane: Lane, from: number, count: number) {
@@ -148,16 +169,15 @@ function layOut(r: Run) {
       r.obstacles.push({ lane, z: z0, len, kind, look: Math.floor(r.random() * 4) });
       end = Math.max(end, z0 + len);
     }
-    // Coins in a lane that is free here, or over a low one
+    // Coins in a lane that is free here, or over a low one (stopping short of where the next row may go)
     const free = LANES.filter((l) => !lanes.includes(l));
     const coinLane = free.length ? pick(r, free) : (lanes.find((l) => r.obstacles.some((o) => o.z === z0 && o.lane === l && o.kind === 'low')) ?? null);
-    // (stopping short of where the next row may go)
     const room = Math.floor((end + 7 - (z0 - 6)) / 2) + 1;
     if (coinLane !== null && r.random() < 0.8) coinLine(r, coinLane, z0 - 6, Math.min(room, 6 + Math.floor(r.random() * 5)));
-    // Powers now and then, in a free lane between rows
-    if (z0 > r.nextPower && free.length) {
-      r.powers.push({ lane: pick(r, free), z: z0 - 8, kind: pick(r, ['magnet', 'shield', 'double'] as const) });
-      r.nextPower = z0 + 380 + r.random() * 300;
+    // Tools now and then, in a free lane between rows
+    if (r.tools && z0 > r.nextPower && free.length) {
+      r.powers.push({ lane: pick(r, free), z: z0 - 8, kind: pick(r, TOOL_KINDS) });
+      r.nextPower = z0 + 300 + r.random() * 260;
     }
     // The gap is measured in time, so there is always room to react
     const gap = speed * (0.85 + r.random() * 0.6 - level * 0.2);
@@ -165,78 +185,126 @@ function layOut(r: Run) {
   }
 }
 
-/** Is a vehicle sitting in this lane right beside the runner? */
-const blockedAt = (r: Run, lane: number) =>
-  r.obstacles.some((o) => !o.gone && o.kind === 'block' && o.lane === lane && r.z + HALF_DEPTH > o.z && r.z - HALF_DEPTH < o.z + o.len);
+const overlaps = (r: Run, o: Obstacle) => r.z + HALF_DEPTH > o.z && r.z - HALF_DEPTH < o.z + o.len;
+const near = (r: Run, lane: number) => Math.abs(r.x - lane) < 0.55;
+
+/** A vehicle or stall right under or beside the runner in this lane */
+const blockAt = (r: Run, lane: number) => r.obstacles.find((o) => !o.gone && o.kind === 'block' && o.lane === lane && overlaps(r, o));
+
+/** What the runner stands on: the street, or a roof they are already up on */
+export function floorAt(r: Run): number {
+  if (r.y < BLOCK_H - ROOF_SNAP) return 0;
+  const lane = Math.round(r.x);
+  return near(r, lane) && blockAt(r, lane) ? BLOCK_H : 0;
+}
+
+const onFloor = (r: Run) => r.fly <= 0 && r.y <= floorAt(r) + 0.001 && r.vy <= 0;
 
 export function act(r: Run, a: Action) {
   if (r.over) return;
   if (a === 'left' || a === 'right') {
     const to = r.lane + (a === 'left' ? -1 : 1);
     if (to < -1 || to > 1) return;
-    if (blockedAt(r, to)) {
+    // Up on a roof or in the air above one, the side is open
+    if (r.y < BLOCK_H - ROOF_SNAP && blockAt(r, to)) {
       r.bump = 0.25;
       return;
     }
     r.lane = to as Lane;
   } else if (a === 'jump') {
-    if (r.y <= 0.001) {
-      r.vy = JUMP_V;
+    if (r.fly > 0) return;
+    if (onFloor(r)) {
+      r.vy = r.springs > 0 ? SPRING_V : JUMP_V;
       r.slide = 0;
-    }
+      r.jumpBuffer = 0;
+    } else r.jumpBuffer = 0.15;
   } else if (a === 'slide') {
+    if (r.fly > 0) return;
     r.slide = SLIDE_TIME;
+    r.jumpBuffer = 0;
     // Sliding in the air drops you down quickly
-    if (r.y > 0) r.vy = Math.min(r.vy, -JUMP_V * 1.2);
+    if (r.y > floorAt(r)) r.vy = Math.min(r.vy, -JUMP_V * 1.2);
   }
 }
 
-export type RunEvent = 'coin' | 'power' | 'jump' | 'shield' | 'crash';
+export type RunEvent = 'coin' | 'power' | 'jump' | 'shield' | 'crash' | 'land';
 
-export function step(r: Run, dt: number, actions: Action[] = []): RunEvent[] {
-  const events: RunEvent[] = [];
-  if (r.over) return events;
-  for (const a of actions) {
-    const before = r.vy;
-    act(r, a);
-    if (a === 'jump' && r.vy > before && r.y <= 0.001) events.push('jump');
+/** Lays a trail of treats up in the sky for a balloon ride */
+function skyTrail(r: Run) {
+  const from = r.z + 14;
+  const to = r.z + speedAt(r.z) * TOOL_TIME.balloons - 4;
+  let lane: Lane = r.lane;
+  for (let z = from, i = 0; z < to; z += 2.2, i++) {
+    if (i % 8 === 7) lane = pick(r, LANES.filter((l) => Math.abs(l - lane) === 1));
+    r.coins.push({ lane, z, y: FLY_Y + 0.6 });
   }
-  r.time += dt;
+}
+
+function tick(r: Run, h: number, events: RunEvent[]) {
+  r.time += h;
   r.speed = speedAt(r.z);
-  const dz = r.speed * dt;
+  const dz = r.speed * h;
   r.z += dz;
   const mult = r.double > 0 ? 2 : 1;
   r.score += dz * mult;
-  // Sideways, up and down
-  const dx = r.lane - r.x;
-  r.x += Math.sign(dx) * Math.min(Math.abs(dx), LANE_SPEED * dt);
-  r.vy -= GRAVITY * dt;
-  r.y = Math.max(0, r.y + r.vy * dt);
-  if (r.y === 0 && r.vy < 0) r.vy = 0;
-  r.slide = Math.max(0, r.slide - dt);
-  r.bump = Math.max(0, r.bump - dt);
-  r.magnet = Math.max(0, r.magnet - dt);
-  r.double = Math.max(0, r.double - dt);
+  // Sideways: ease into the new lane
+  r.x += (r.lane - r.x) * (1 - Math.exp(-h * 18));
+  if (Math.abs(r.lane - r.x) < 0.005) r.x = r.lane;
+  // Up and down
+  if (r.fly > 0) {
+    r.fly = Math.max(0, r.fly - h);
+    r.y += (FLY_Y - r.y) * (1 - Math.exp(-h * 3));
+    r.vy = 0;
+    if (r.fly === 0) r.grace = 1.4;
+  } else {
+    const wasUp = r.y > 0.001;
+    const floor = floorAt(r);
+    r.vy -= GRAVITY * h;
+    r.y += r.vy * h;
+    if (r.y <= floor) {
+      r.y = floor;
+      if (r.vy < 0) {
+        if (wasUp && r.vy < -4) events.push('land');
+        r.vy = 0;
+      }
+      if (r.jumpBuffer > 0) {
+        r.vy = r.springs > 0 ? SPRING_V : JUMP_V;
+        r.jumpBuffer = 0;
+        r.slide = 0;
+      }
+    }
+  }
+  r.slide = Math.max(0, r.slide - h);
+  r.bump = Math.max(0, r.bump - h);
+  r.jumpBuffer = Math.max(0, r.jumpBuffer - h);
+  r.magnet = Math.max(0, r.magnet - h);
+  r.double = Math.max(0, r.double - h);
+  r.springs = Math.max(0, r.springs - h);
+  r.grace = Math.max(0, r.grace - h);
 
   const height = r.slide > 0 ? SLIDE_H : PLAYER_H;
-  const near = (lane: number) => Math.abs(r.x - lane) < 0.55;
-  for (const o of r.obstacles) {
-    if (o.gone || !near(o.lane) || r.z + HALF_DEPTH < o.z || r.z - HALF_DEPTH > o.z + o.len) continue;
-    const hit = o.kind === 'block' || (o.kind === 'low' && r.y < LOW_H) || (o.kind === 'high' && r.y + height > HIGH_BOTTOM);
-    if (!hit) continue;
-    if (r.shield > 0) {
-      r.shield--;
-      o.gone = true;
-      events.push('shield');
-    } else {
-      r.over = true;
-      events.push('crash');
-      return events;
+  if (r.fly <= 0 && r.grace <= 0) {
+    for (const o of r.obstacles) {
+      if (o.gone || !near(r, o.lane) || !overlaps(r, o)) continue;
+      const hit =
+        (o.kind === 'block' && r.y < BLOCK_H - ROOF_SNAP) ||
+        (o.kind === 'low' && r.y < LOW_H) ||
+        (o.kind === 'high' && r.y < HIGH_TOP && r.y + height > HIGH_BOTTOM);
+      if (!hit) continue;
+      if (r.shield > 0) {
+        r.shield--;
+        o.gone = true;
+        events.push('shield');
+      } else {
+        r.over = true;
+        events.push('crash');
+        return;
+      }
     }
   }
   for (const c of r.coins) {
     if (c.taken || Math.abs(c.z - r.z) > 0.7) continue;
-    const reach = r.magnet > 0 || (near(c.lane) && Math.abs(r.y + height / 2 - c.y) < 1.1);
+    const reach = (r.magnet > 0 && Math.abs(c.y - r.y) < 3) || (near(r, c.lane) && Math.abs(r.y + height / 2 - c.y) < 1.1);
     if (!reach) continue;
     c.taken = true;
     r.coinCount++;
@@ -244,13 +312,28 @@ export function step(r: Run, dt: number, actions: Action[] = []): RunEvent[] {
     events.push('coin');
   }
   for (const p of r.powers) {
-    if (p.taken || Math.abs(p.z - r.z) > 0.7 || !near(p.lane)) continue;
+    if (p.taken || Math.abs(p.z - r.z) > 0.7 || !near(r, p.lane) || r.y > 3) continue;
     p.taken = true;
-    if (p.kind === 'magnet') r.magnet = 10;
-    else if (p.kind === 'double') r.double = 10;
-    else r.shield = 1;
+    if (p.kind === 'shield') r.shield = 1;
+    else if (p.kind === 'balloons') {
+      r.fly = TOOL_TIME.balloons;
+      r.slide = 0;
+      skyTrail(r);
+    } else r[p.kind] = TOOL_TIME[p.kind];
     events.push('power');
   }
+}
+
+export function step(r: Run, dt: number, actions: Action[] = []): RunEvent[] {
+  const events: RunEvent[] = [];
+  if (r.over) return events;
+  for (const a of actions) {
+    const before = r.vy;
+    act(r, a);
+    if (a === 'jump' && r.vy > before) events.push('jump');
+  }
+  const n = Math.max(1, Math.ceil(dt / SUBSTEP - 1e-9));
+  for (let i = 0; i < n && !r.over; i++) tick(r, dt / n, events);
   // Forget what's behind, lay out what's ahead
   const behind = r.z - 8;
   r.obstacles = r.obstacles.filter((o) => o.z + o.len > behind);
