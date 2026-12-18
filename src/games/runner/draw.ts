@@ -1249,7 +1249,7 @@ function power(ctx: Ctx, c: Cam, p: S.Power, t: number) {
 
 // --- The runner, seen from behind ---
 
-function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean, ch: Character) {
+function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean, ch: Character, hop = 0) {
   const shake = r.bump > 0 ? Math.sin(r.time * 80) * 0.06 : 0;
   const ground = project(c, r.x + shake, S.floorAt(r), r.z)!;
   // Shadow
@@ -1257,7 +1257,7 @@ function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean, ch: Character) {
   ctx.beginPath();
   ctx.ellipse(ground.x, ground.y, ground.k * 0.32 * Math.max(0.5, 1 - r.y / 3), ground.k * 0.08, 0, 0, Math.PI * 2);
   ctx.fill();
-  const at = project(c, r.x + shake, r.y, r.z)!;
+  const at = project(c, r.x + shake, r.y + hop, r.z)!;
   // Blinking for a moment after floating back down
   if (r.grace > 0 && Math.floor(r.time * 12) % 2) ctx.globalAlpha = 0.45;
   if (r.fly > 0 || (r.fly === 0 && r.grace > 1.2)) {
@@ -1357,12 +1357,125 @@ export interface Extras {
   bestLabel?: string;
 }
 
+// --- Moon dust and shooting stars, only out in space ---
+
+interface Mote {
+  x: number;
+  y: number;
+  /** Distance from the runner, so the dust floats along and slowly falls behind */
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  life: number;
+  size: number;
+}
+
+interface Dust {
+  time: number;
+  steps: number;
+  air: boolean;
+  motes: Mote[];
+}
+
+/** Dust kept per run between frames; it is only for looks and never touches the game */
+const dustOf = new WeakMap<S.Run, Dust>();
+
+const onFloor = (r: S.Run) => r.y <= S.floorAt(r) + 0.02 && r.fly <= 0;
+
+function puff(d: Dust, r: S.Run, n: number, spread: number, seed: number) {
+  for (let i = 0; i < n; i++) {
+    const a = hash(seed + i, 301) * Math.PI * 2;
+    const sp = (0.3 + hash(seed + i, 302) * 0.7) * spread;
+    d.motes.push({
+      x: r.x + (hash(seed + i, 303) - 0.5) * 0.3,
+      y: S.floorAt(r) + 0.05,
+      z: -0.1 + Math.sin(a) * 0.15,
+      vx: Math.cos(a) * sp,
+      vy: 0.35 + hash(seed + i, 304) * 0.6 * spread,
+      vz: -(0.6 + hash(seed + i, 307) * 1.2),
+      age: 0,
+      life: 1.1 + hash(seed + i, 305) * 0.9,
+      size: 0.035 + hash(seed + i, 306) * 0.05,
+    });
+  }
+}
+
+/** Moves the dust along to the run's current time, adding puffs for steps, landings and slides */
+function updateDust(r: S.Run): Dust {
+  let d = dustOf.get(r);
+  const dt = d ? r.time - d.time : 0;
+  if (!d || dt < 0 || dt > 0.25) {
+    d = { time: r.time, steps: Math.floor((r.time * 14) / Math.PI), air: !onFloor(r), motes: [] };
+    dustOf.set(r, d);
+    return d;
+  }
+  d.time = r.time;
+  if (dt === 0) return d;
+  const ground = onFloor(r) && !r.over;
+  const steps = Math.floor((r.time * 14) / Math.PI);
+  const seed = Math.floor(r.time * 1000);
+  if (ground && d.air) puff(d, r, 14, 1.4, seed);
+  else if (ground && r.slide > 0) puff(d, r, 2, 0.8, seed);
+  else if (ground && steps !== d.steps) puff(d, r, 3, 0.6, seed);
+  d.steps = steps;
+  d.air = !onFloor(r);
+  for (const m of d.motes) {
+    m.age += dt;
+    m.x += m.vx * dt;
+    m.y = Math.max(0, m.y + m.vy * dt);
+    m.z += m.vz * dt;
+    // Very weak gravity, so the dust hangs in the air for a long time
+    m.vy -= 0.35 * dt;
+    m.vx *= 1 - dt * 0.6;
+  }
+  d.motes = d.motes.filter((m) => m.age < m.life).slice(-120);
+  return d;
+}
+
+function drawMote(ctx: Ctx, c: Cam, r: S.Run, m: Mote) {
+  const at = project(c, m.x, m.y, r.z + m.z);
+  if (!at) return;
+  const f = m.age / m.life;
+  // Fades out as it drifts back towards the camera
+  const near = Math.min(1, Math.max(0, (m.z + 2.5) / 1.5));
+  ctx.fillStyle = `rgba(205,208,218,${(1 - f) * 0.5 * near})`;
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, Math.max(0.5, at.k * m.size * (1 + f)), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Now and then a shooting star streaks across the sky */
+function shootingStar(ctx: Ctx, time: number) {
+  const every = 6;
+  const k = Math.floor(time / every);
+  const t = time - k * every - hash(k, 310) * 3;
+  if (t < 0 || t > 0.7) return;
+  const f = t / 0.7;
+  const x0 = W * (0.1 + hash(k, 311) * 0.6);
+  const y0 = HORIZON * (0.08 + hash(k, 312) * 0.3);
+  const dir = hash(k, 313) < 0.5 ? 1 : -1;
+  const hx = x0 + dir * f * 180;
+  const hy = y0 + f * 70;
+  const g = ctx.createLinearGradient(hx, hy, hx - dir * 60, hy - 24);
+  g.addColorStop(0, `rgba(255,255,255,${1 - f})`);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  ctx.lineTo(hx - dir * 60, hy - 24);
+  ctx.stroke();
+}
+
 // --- Everything ---
 
 export function drawRun(ctx: Ctx, th: Theme, r: S.Run, extras: Extras = {}) {
   const c = cameraFor(r);
   const ch = extras.character ?? CHARACTERS[0];
   sky(ctx, th, c);
+  if (th.space) shootingStar(ctx, r.time);
   street(ctx, th, c, r.z);
   const items: Item[] = [];
   const first = Math.floor(c.z / SEG);
@@ -1404,7 +1517,10 @@ export function drawRun(ctx: Ctx, th: Theme, r: S.Run, extras: Extras = {}) {
   for (const cn of r.coins) if (!cn.taken && cn.z < c.z + FAR) items.push({ z: cn.z - 0.01, draw: () => coin(ctx, th, c, cn, r) });
   for (const p of r.powers) if (!p.taken && p.z < c.z + FAR) items.push({ z: p.z - 0.01, draw: () => power(ctx, c, p, r.time) });
   // Up on a roof or in the air, the runner is above everything around them
-  items.push({ z: r.y > S.BLOCK_H - 0.5 ? c.z : r.z - 0.2, draw: () => runner(ctx, c, r, r.over, ch) });
+  // On the moon every step is a little hop
+  const hop = th.space && onFloor(r) && r.slide <= 0 && !r.over ? Math.abs(Math.sin(r.time * 14)) * 0.14 : 0;
+  items.push({ z: r.y > S.BLOCK_H - 0.5 ? c.z : r.z - 0.2, draw: () => runner(ctx, c, r, r.over, ch, hop) });
+  if (th.space) for (const m of updateDust(r).motes) if (m.z > -2.5) items.push({ z: r.z + m.z, draw: () => drawMote(ctx, c, r, m) });
   const best = extras.best ?? 0;
   if (best > 50 && best > r.z - 0.5 && best < c.z + FAR) items.push({ z: best, draw: () => bestRibbon(ctx, c, best, extras.bestLabel ?? '') });
   items.sort((a, b) => b.z - a.z);

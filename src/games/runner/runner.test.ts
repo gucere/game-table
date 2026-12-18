@@ -289,4 +289,29 @@ describe('Şehir Koşusu', () => {
       expect(() => drawRun(ctx, THEMES[0], r, { character: ch, best: r.z + 30, bestLabel: 'Best' })).not.toThrow();
     }
   });
+
+  it('moon dust is only for looks: drawing Moon Base never changes the run', () => {
+    const gradient = { addColorStop: () => {} };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get(target, key) {
+        if (key in target) return target[key as string];
+        return () => (key === 'createLinearGradient' || key === 'createRadialGradient' ? gradient : undefined);
+      },
+      set(target, key, value) {
+        target[key as string] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    const moon = THEMES.find((t) => t.space)!;
+    const drawn = S.newRun(seeded(5));
+    const plain = S.newRun(seeded(5));
+    for (let i = 0; i < 600; i++) {
+      const acts = autopilot(drawn);
+      S.step(drawn, 1 / 60, acts);
+      S.step(plain, 1 / 60, [...acts]);
+      drawRun(ctx, moon, drawn);
+    }
+    expect(drawn.z).toBe(plain.z);
+    expect(S.finalScore(drawn)).toBe(S.finalScore(plain));
+  });
 });
