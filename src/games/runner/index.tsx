@@ -378,6 +378,7 @@ function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins
   const base = themeById(getPref(stats, 'runCity'));
   const night = getPref(stats, 'runNight') === 'on';
   const theme = useMemo(() => (night ? nightOf(base) : base), [base, night]);
+  // Space is always dark, so it has no day or night switch
   const treats = totalTreats(getPref(stats, 'runTreats'));
   const picked = characterById(getPref(stats, 'runChar'));
   const character = isUnlocked(picked, treats) ? picked : CHARACTERS[0];
@@ -399,9 +400,11 @@ function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins
         <button className={'chip-btn small-chip' + (panel === 'city' ? ' on' : '')} onClick={() => toggle('city')} aria-expanded={panel === 'city'}>
           {base.icon} {tx(base.name)} ▾
         </button>
-        <button className="chip-btn small-chip" onClick={() => setPref('runNight', night ? 'off' : 'on')} aria-label={tx('Time of day')}>
-          {night ? `🌙 ${tx('Night')}` : `☀️ ${tx('Day')}`}
-        </button>
+        {!base.space && (
+          <button className="chip-btn small-chip" onClick={() => setPref('runNight', night ? 'off' : 'on')} aria-label={tx('Time of day')}>
+            {night ? `🌙 ${tx('Night')}` : `☀️ ${tx('Day')}`}
+          </button>
+        )}
         <button className={'chip-btn small-chip run-who' + (panel === 'runner' ? ' on' : '')} onClick={() => toggle('runner')} aria-expanded={panel === 'runner'}>
           <Portrait ch={character} /> {tx(character.name)} ▾
         </button>
@@ -484,7 +487,7 @@ export const runner: GameDef<RunState, RunMove, RunState> = {
     },
   ],
   rules:
-    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look, and so does the Day / Night switch: every city also has a night version with stars, lit windows, glowing street lamps and headlights. Pick your runner too: the courier, skater and student are free, and the chef, auntie, street cat, seagull, robot and astronaut unlock as you collect treats over all your runs. A gold ribbon across the street marks where your longest run ended. Reaching 1000 points counts as a win.',
+    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look, and so does the Day / Night switch: every city also has a night version with stars, lit windows, glowing street lamps and headlights. Or leave the cities behind for the Moon Base: a street under the stars with glass domes, a rocket, glowing crystals and stars to collect. Pick your runner too: the courier, skater and student are free, and the alien, chef, auntie, purple alien, street cat, seagull, robot and astronaut unlock as you collect treats over all your runs. A gold ribbon across the street marks where your longest run ended. Reaching 1000 points counts as a win.',
   setup: (ctx) => ({ score: null, tools: ctx.options.tools !== 'off', coins: 0, city: THEMES[0].id }),
   activePlayers: (s) => (s.score === null ? [0] : []),
   view: (s) => s,

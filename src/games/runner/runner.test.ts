@@ -214,7 +214,7 @@ describe('Şehir Koşusu', () => {
       r.slide = 0.3;
       expect(() => drawRun(ctx, th, r)).not.toThrow();
     }
-    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia']);
+    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia', 'moonbase']);
     expect(themeById('nope').id).toBe('istanbul');
   });
 
@@ -225,6 +225,11 @@ describe('Şehir Koşusu', () => {
     for (const th of THEMES) {
       const n = nightOf(th);
       expect(n.night).toBe(true);
+      // Space is always dark: its night version is just itself
+      if (th.space) {
+        expect(n).toBe(th);
+        continue;
+      }
       expect(n.id).toBe(th.id + '-night');
       expect(lum(n.road[0])).toBeLessThan(lum(th.road[0]));
       expect(n.houses.walls.every((c, i) => lum(c) < lum(th.houses.walls[i]))).toBe(true);

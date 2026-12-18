@@ -4,10 +4,10 @@ type Ctx = CanvasRenderingContext2D;
 
 export type RoofStyle = 'flat' | 'gable' | 'step' | 'hip' | 'mansard';
 export type WallExtra = 'none' | 'timber' | 'shutters' | 'balcony' | 'bay' | 'tiles' | 'signs' | 'fire';
-export type TreeKind = 'round' | 'cypress' | 'palm' | 'autumn' | 'orange' | 'cherry';
+export type TreeKind = 'round' | 'cypress' | 'palm' | 'autumn' | 'orange' | 'cherry' | 'crystal';
 export type LowKind = 'cart' | 'crates' | 'bench' | 'bikes' | 'planter' | 'mosaic' | 'barrier' | 'cones' | 'hydrant' | 'pottery';
 export type HighKind = 'bunting' | 'diamonds' | 'laundry' | 'lanterns' | 'garland' | 'flags';
-export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon';
+export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon' | 'star';
 
 export interface Theme {
   id: string;
@@ -32,6 +32,8 @@ export interface Theme {
   coin: CoinKind;
   /** The same city after dark */
   night?: boolean;
+  /** Out in space: always dark, with planets in the sky */
+  space?: boolean;
 }
 
 // --- Skyline pieces, drawn flat against the sky at the horizon ---
@@ -222,6 +224,52 @@ function chimney(ctx: Ctx, x: number, base: number, h: number) {
   ctx.fill();
   ctx.fillStyle = 'rgba(90,60,40,0.5)';
   ctx.fillRect(x - 2, base - h * 0.5, 4, 5);
+}
+
+/** A rocket standing on its launch tower */
+function rocket(ctx: Ctx, x: number, base: number, h: number) {
+  ctx.fillStyle = '#7d8494';
+  ctx.fillRect(x - h * 0.22, base - h * 1.05, 3, h * 1.05);
+  for (let i = 1; i < 6; i++) ctx.fillRect(x - h * 0.22, base - (h * i) / 5.5, h * 0.12, 1.5);
+  ctx.fillStyle = '#e9ecef';
+  ctx.beginPath();
+  ctx.moveTo(x, base - h * 1.2);
+  ctx.quadraticCurveTo(x + h * 0.1, base - h, x + h * 0.08, base - h * 0.15);
+  ctx.lineTo(x - h * 0.08, base - h * 0.15);
+  ctx.quadraticCurveTo(x - h * 0.1, base - h, x, base - h * 1.2);
+  ctx.fill();
+  ctx.fillStyle = '#e8590c';
+  ctx.beginPath();
+  ctx.moveTo(x - h * 0.08, base - h * 0.35);
+  ctx.lineTo(x - h * 0.17, base);
+  ctx.lineTo(x - h * 0.06, base - h * 0.12);
+  ctx.moveTo(x + h * 0.08, base - h * 0.35);
+  ctx.lineTo(x + h * 0.17, base);
+  ctx.lineTo(x + h * 0.06, base - h * 0.12);
+  ctx.fill();
+  ctx.fillStyle = '#4dabf7';
+  ctx.beginPath();
+  ctx.arc(x, base - h * 0.8, h * 0.035, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A glass dome with a few lit windows around its base */
+function glassDome(ctx: Ctx, x: number, base: number, r: number) {
+  ctx.fillStyle = 'rgba(160,220,255,0.35)';
+  ctx.beginPath();
+  ctx.arc(x, base, r, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(220,240,255,0.7)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, base - r * 0.55, r * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#c3c8d2';
+  ctx.fillRect(x - r - 2, base - 4, r * 2 + 4, 4);
+  ctx.fillStyle = '#8ff3ff';
+  for (let i = 0; i < 4; i++) ctx.fillRect(x - r * 0.7 + (i * r * 1.4) / 3, base - 3, 2, 2);
 }
 
 function skyBalloon(ctx: Ctx, x: number, y: number, r: number, colors: string[]) {
@@ -859,6 +907,54 @@ export const THEMES: Theme[] = [
     high: { kind: 'flags', colors: ['#a4161a', '#e9c46a', '#1d3557'] },
     coin: 'balloon',
   },
+  {
+    id: 'moonbase',
+    name: 'Moon Base',
+    icon: '🚀',
+    space: true,
+    night: true,
+    sky: ['#03030c', '#0b0b24', '#1c1840'],
+    sun: { x: 0.74, y: 0.32, r: 34, color: '#3f8fd9' },
+    haze: '#2a2848',
+    skyline(ctx, w, base, shift) {
+      // Grey moon hills dotted with craters, glass domes, antennas and a rocket
+      hills(ctx, w, base, '#4c4e5a', 40, 1.3, 0.8);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.ellipse(((i * 83 + 30) % w) + shift * 0.3, base - 10 - (i % 3) * 7, 9, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      hills(ctx, w, base, '#6b6e7a', 20, 2.2, 0.1);
+      glassDome(ctx, w * 0.2 + shift * 0.6, base, 26);
+      glassDome(ctx, w * 0.33 + shift * 0.6, base, 14);
+      glassDome(ctx, w * 0.62 + shift * 0.6, base, 20);
+      rocket(ctx, w * 0.82 + shift * 0.6, base, 70);
+      ctx.fillStyle = '#8a8f9c';
+      for (const ax of [0.45, 0.52]) {
+        const x = w * ax + shift * 0.6;
+        ctx.fillRect(x - 1, base - 44, 2, 44);
+        ctx.beginPath();
+        ctx.ellipse(x, base - 44, 8, 3, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff6b6b';
+        ctx.fillRect(x - 1.5, base - 52, 3, 3);
+        ctx.fillStyle = '#8a8f9c';
+      }
+    },
+    ground: '#7c7e88',
+    curb: '#5c5e68',
+    road: ['#3b3d47', '#363842'],
+    lane: 'rgba(120,230,255,0.7)',
+    houses: { walls: ['#d5d9e0', '#c3c8d2', '#b2b8c4', '#e3e6eb'], window: '#1b2433', trim: '#7d8494', roof: '#8a909c', roofStyle: 'flat', extra: 'none', height: [2.4, 3.8] },
+    tree: 'crystal',
+    lamp: '#5c6370',
+    vehicle: { body: '#e9ecef', stripe: '#e8590c', roof: '#adb5bd', window: '#8ff3ff' },
+    stall: { awning: ['#7048e8', '#8ff3ff'], body: '#adb5bd', goods: ['#8ff3ff', '#b197fc', '#ffd43b'] },
+    low: { kind: 'crates', colors: ['#dee2e6', '#adb5bd', '#e8590c'] },
+    high: { kind: 'lanterns', colors: ['#8ff3ff', '#b197fc', '#69db7c'] },
+    coin: 'star',
+  },
 ];
 
 export const themeById = (id: string | undefined) => THEMES.find((t) => t.id === id) ?? THEMES[0];
@@ -877,6 +973,7 @@ export const dim = (hex: string, a = 0.55) => (/^#[0-9a-f]{6}$/i.test(hex) ? mix
 
 /** The night version of a city: dark sky and moon, dim streets; windows, lamps and headlights light up when drawn */
 export function nightOf(th: Theme): Theme {
+  if (th.space) return th;
   return {
     ...th,
     id: th.id + '-night',

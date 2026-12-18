@@ -5,7 +5,7 @@
 
 type Ctx = CanvasRenderingContext2D;
 
-type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot';
+type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob';
 type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel';
 
 export interface Character {
@@ -30,8 +30,10 @@ export const CHARACTERS: Character[] = [
   { id: 'courier', name: 'Courier', unlock: 0, skin: '#f1c27d', hair: '#3b2a20', top: '#ff7a3d', pants: '#2f4a7a', shoes: '#f8f9fa', head: 'cap', headColor: '#1f6fb8', back: 'backpack', backColor: '#3a7d44' },
   { id: 'skater', name: 'Skater', unlock: 0, skin: '#c68642', hair: '#1c1c1c', top: '#2f9e44', pants: '#343a40', shoes: '#e03131', head: 'beanie', headColor: '#f2c230', back: 'skateboard', backColor: '#7048e8' },
   { id: 'student', name: 'Student', unlock: 0, skin: '#ffdbac', hair: '#8d5524', top: '#845ef7', pants: '#495057', shoes: '#ffffff', head: 'ponytail', headColor: '#e64980', back: 'satchel', backColor: '#a0522d' },
+  { id: 'alien', name: 'Alien', unlock: 50, skin: '#69db7c', hair: '#69db7c', top: '#c0c6d0', pants: '#a5adba', shoes: '#5c6370', head: 'alien', headColor: '#69db7c', back: 'none', backColor: '#868e96' },
   { id: 'chef', name: 'Chef', unlock: 100, skin: '#e0ac69', hair: '#2b2b2b', top: '#f8f9fa', pants: '#212529', shoes: '#212529', head: 'chef', headColor: '#ffffff', back: 'apron', backColor: '#dee2e6' },
   { id: 'auntie', name: 'Auntie', unlock: 250, skin: '#f1c27d', hair: '#5a3a28', top: '#9c36b5', pants: '#5a3a28', shoes: '#343a40', head: 'scarf', headColor: '#e8590c', back: 'shopping', backColor: '#2b8a3e', skirt: '#364fc7' },
+  { id: 'blob', name: 'Purple alien', unlock: 350, skin: '#9775fa', hair: '#9775fa', top: '#9775fa', pants: '#845ef7', shoes: '#7048e8', head: 'blob', headColor: '#9775fa', back: 'none', backColor: '#7048e8' },
   { id: 'cat', name: 'Street cat', unlock: 450, skin: '#f08c00', hair: '#f08c00', top: '#f59f00', pants: '#f59f00', shoes: '#fff4e6', head: 'cat', headColor: '#f59f00', back: 'tail', backColor: '#e67700' },
   { id: 'gull', name: 'Seagull', unlock: 700, skin: '#ffffff', hair: '#ffffff', top: '#f8f9fa', pants: '#f76707', shoes: '#f76707', head: 'gull', headColor: '#ffffff', back: 'none', backColor: '#adb5bd' },
   { id: 'robot', name: 'Robot', unlock: 1000, skin: '#adb5bd', hair: '#868e96', top: '#adb5bd', pants: '#868e96', shoes: '#495057', head: 'robot', headColor: '#ced4da', back: 'panel', backColor: '#495057' },
@@ -146,6 +148,48 @@ function head(ctx: Ctx, ch: Character, x: number, y: number, t: number) {
       tri(ctx, [x + 0.12, y - 0.03, x + 0.3, y - 0.07, x + 0.12, y - 0.1], '#fab005');
       circle(ctx, x + 0.11, y + 0.02, 0.025, '#212529');
       break;
+    case 'alien': {
+      // A big egg-shaped head with two bobbing antennas
+      const bob = Math.sin(t * 9) * 0.03;
+      ctx.strokeStyle = ch.headColor;
+      ctx.lineWidth = 0.03;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.08, y + 0.18);
+      ctx.lineTo(x - 0.16, y + 0.36 + bob);
+      ctx.moveTo(x + 0.08, y + 0.18);
+      ctx.lineTo(x + 0.16, y + 0.36 - bob);
+      ctx.stroke();
+      circle(ctx, x - 0.16, y + 0.37 + bob, 0.045, '#fcc419');
+      circle(ctx, x + 0.16, y + 0.37 - bob, 0.045, '#fcc419');
+      ellipse(ctx, x, y + 0.06, 0.2, 0.22, ch.headColor);
+      ellipse(ctx, x - 0.06, y + 0.14, 0.05, 0.07, 'rgba(255,255,255,0.25)');
+      break;
+    }
+    case 'blob': {
+      // A round head with three eyes on stalks, looking every way
+      const wob = Math.sin(t * 6) * 0.04;
+      circle(ctx, x, y, 0.18, ch.headColor);
+      ctx.strokeStyle = ch.headColor;
+      ctx.lineWidth = 0.035;
+      for (const [dx, h, k] of [
+        [-0.12, 0.3, 1],
+        [0, 0.38, -1],
+        [0.12, 0.3, 1],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx * 0.6, y + 0.12);
+        ctx.lineTo(x + dx + wob * k, y + h);
+        ctx.stroke();
+        circle(ctx, x + dx + wob * k, y + h, 0.06, '#ffffff');
+        circle(ctx, x + dx + wob * k, y + h + 0.015, 0.03, '#212529');
+      }
+      for (const [dx, dy] of [
+        [-0.08, -0.05],
+        [0.07, 0.02],
+      ])
+        circle(ctx, x + dx, y + dy, 0.03, '#b197fc');
+      break;
+    }
     case 'robot':
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.28, ch.headColor);
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.05, '#868e96');

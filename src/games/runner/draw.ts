@@ -138,6 +138,7 @@ function sky(ctx: Ctx, th: Theme, c: Cam) {
 }
 
 function paintSky(ctx: Ctx, th: Theme, shift: number) {
+  if (th.space) return paintSpaceSky(ctx, th, shift);
   if (th.night) return paintNightSky(ctx, th, shift);
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
   g.addColorStop(0, th.sky[0]);
@@ -152,6 +153,80 @@ function paintSky(ctx: Ctx, th: Theme, shift: number) {
   sun.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, W, HORIZON);
+  th.skyline(ctx, W, HORIZON + 1, shift);
+}
+
+/** Lots of stars, a blue planet and a ringed one; the skyline keeps its own colours */
+function paintSpaceSky(ctx: Ctx, th: Theme, shift: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, th.sky[0]);
+  g.addColorStop(0.6, th.sky[1]);
+  g.addColorStop(1, th.sky[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, HORIZON + 1);
+  // A faint band of the galaxy
+  ctx.save();
+  ctx.translate(W / 2, HORIZON * 0.45);
+  ctx.rotate(-0.35);
+  const band = ctx.createLinearGradient(0, -40, 0, 40);
+  band.addColorStop(0, 'rgba(150,130,255,0)');
+  band.addColorStop(0.5, 'rgba(150,130,255,0.12)');
+  band.addColorStop(1, 'rgba(150,130,255,0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(-W, -40, W * 2, 80);
+  ctx.restore();
+  for (let i = 0; i < 160; i++) {
+    const a = hash(i, 201);
+    ctx.fillStyle = hash(i, 205) < 0.15 ? 'rgba(180,200,255,0.9)' : `rgba(255,255,240,${0.35 + hash(i, 202) * 0.65})`;
+    const size = hash(i, 203) < 0.12 ? 2.2 : 1.2;
+    ctx.fillRect(hash(i, 204) * W, a * HORIZON * 0.92, size, size);
+  }
+  // The blue planet, lit from one side
+  const px = th.sun.x * W;
+  const py = th.sun.y * HORIZON;
+  const pr = th.sun.r;
+  ctx.fillStyle = 'rgba(77,171,247,0.15)';
+  ctx.beginPath();
+  ctx.arc(px, py, pr * 1.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = th.sun.color;
+  ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+  ctx.fillStyle = '#4caf6a';
+  for (const [dx, dy, rx, ry] of [
+    [-0.35, -0.3, 0.35, 0.22],
+    [0.25, 0.1, 0.3, 0.4],
+    [-0.2, 0.45, 0.25, 0.15],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(px + dx * pr, py + dy * pr, rx * pr, ry * pr, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fillRect(px - pr, py - pr * 0.05, pr * 2, pr * 0.1);
+  ctx.fillRect(px - pr, py - pr * 0.65, pr * 2, pr * 0.07);
+  ctx.fillStyle = 'rgba(3,3,20,0.55)';
+  ctx.beginPath();
+  ctx.arc(px + pr * 0.55, py + pr * 0.2, pr * 1.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // A small ringed planet on the other side
+  const rx = W * 0.2;
+  const ry = HORIZON * 0.22;
+  ctx.strokeStyle = 'rgba(240,200,150,0.8)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(rx, ry, 26, 7, -0.3, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  circle(ctx, rx, ry, 13, '#e0a96d');
+  ctx.fillStyle = 'rgba(160,90,40,0.5)';
+  ctx.fillRect(rx - 13, ry - 2, 26, 3);
+  ctx.beginPath();
+  ctx.ellipse(rx, ry, 26, 7, -0.3, 0, Math.PI);
+  ctx.stroke();
   th.skyline(ctx, W, HORIZON + 1, shift);
 }
 
@@ -298,7 +373,7 @@ function building(ctx: Ctx, th: Theme, c: Cam, side: number, i: number) {
       }
     }
     polys(ctx, panes, hs.window);
-    polys(ctx, lit, '#ffd27a');
+    polys(ctx, lit, th.space ? '#8ff3ff' : '#ffd27a');
     polys(ctx, trims, hs.trim);
     // Balconies and tile bands go in front of the windows
     for (let fl = 0; fl < floors; fl++) {
@@ -452,6 +527,35 @@ function tree(ctx: Ctx, th: Theme, c: Cam, x: number, z: number, seed: number) {
   ctx.globalAlpha = fade(at.dz);
   local(ctx, at, () => {
     const kind = th.tree;
+    if (kind === 'crystal') {
+      // A cluster of glowing crystals
+      ctx.fillStyle = 'rgba(143,243,255,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0.8, 0.9, 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const cols = ['#8ff3ff', '#b197fc', '#63e6be'];
+      for (const [dx, h, w, tilt] of [
+        [-0.35, 1.2, 0.22, -0.3],
+        [0.3, 1.0, 0.2, 0.35],
+        [0, 1.8, 0.28, 0],
+      ]) {
+        ctx.save();
+        ctx.translate(dx, 0);
+        ctx.rotate(-tilt);
+        ctx.fillStyle = cols[(seed + Math.round(h * 10)) % 3];
+        ctx.beginPath();
+        ctx.moveTo(-w, 0);
+        ctx.lineTo(-w, h * 0.75);
+        ctx.lineTo(0, h);
+        ctx.lineTo(w, h * 0.75);
+        ctx.lineTo(w, 0);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(-w * 0.6, h * 0.1, w * 0.35, h * 0.6);
+        ctx.restore();
+      }
+      return;
+    }
     if (kind === 'palm') {
       ctx.strokeStyle = n('#8a6a44');
       ctx.lineWidth = 0.18;
@@ -980,6 +1084,24 @@ export function coinShape(ctx: Ctx, kind: CoinKind, r: number) {
     ctx.fillStyle = '#2f9e44';
     ctx.beginPath();
     ctx.ellipse(r * 0.35, -r * 0.75, r * 0.25, r * 0.12, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'star') {
+    ctx.fillStyle = 'rgba(255,224,102,0.3)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const rr = i % 2 ? r * 0.42 : r;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff3bf';
+    ctx.beginPath();
+    ctx.arc(-r * 0.15, -r * 0.15, r * 0.18, 0, Math.PI * 2);
     ctx.fill();
   } else if (kind === 'balloon') {
     ctx.fillStyle = '#e03131';
