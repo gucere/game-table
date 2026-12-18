@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps, GameDef, GameResult, Seat } from '../../engine/types';
 import { t as tx } from '../../i18n';
 import { playSound } from '../../ui/sound';
@@ -6,7 +6,7 @@ import { useMyStats } from '../../ui/LikeButton';
 import { getPref, setPref } from '../../profile/stats';
 import * as S from './sim';
 import { coinShape, drawRun, H, POWER_COLOR, powerShape, W } from './draw';
-import { THEMES, themeById, type Theme } from './themes';
+import { nightOf, THEMES, themeById, type Theme } from './themes';
 
 interface RunState {
   score: number | null;
@@ -244,17 +244,27 @@ function Game({ theme, tools, onDone }: { theme: Theme; tools: boolean; onDone: 
 /** The run with its city picker; the chosen city is remembered with the profile */
 function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins: number, city: string) => void }) {
   const stats = useMyStats();
-  const theme = themeById(getPref(stats, 'runCity'));
+  const base = themeById(getPref(stats, 'runCity'));
+  const night = getPref(stats, 'runNight') === 'on';
+  const theme = useMemo(() => (night ? nightOf(base) : base), [base, night]);
   return (
     <div className="stack-sm center">
+      <div className="row center-row snake-skins" role="radiogroup" aria-label={tx('Time of day')}>
+        <button role="radio" aria-checked={!night} className={'chip-btn small-chip' + (!night ? ' on' : '')} onClick={() => setPref('runNight', 'off')}>
+          ☀️ {tx('Day')}
+        </button>
+        <button role="radio" aria-checked={night} className={'chip-btn small-chip' + (night ? ' on' : '')} onClick={() => setPref('runNight', 'on')}>
+          🌙 {tx('Night')}
+        </button>
+      </div>
       <div className="row center-row snake-skins" role="radiogroup" aria-label={tx('City')}>
         {THEMES.map((k) => (
-          <button key={k.id} role="radio" aria-checked={theme.id === k.id} className={'chip-btn small-chip' + (theme.id === k.id ? ' on' : '')} onClick={() => setPref('runCity', k.id)}>
+          <button key={k.id} role="radio" aria-checked={base.id === k.id} className={'chip-btn small-chip' + (base.id === k.id ? ' on' : '')} onClick={() => setPref('runCity', k.id)}>
             {k.icon} {tx(k.name)}
           </button>
         ))}
       </div>
-      <Game theme={theme} tools={tools} onDone={(n, coins) => onDone(n, coins, theme.id)} />
+      <Game theme={theme} tools={tools} onDone={(n, coins) => onDone(n, coins, base.id)} />
     </div>
   );
 }
@@ -286,7 +296,7 @@ export const runner: GameDef<RunState, RunMove, RunState> = {
     },
   ],
   rules:
-    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look. Reaching 1000 points counts as a win.',
+    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look, and so does the Day / Night switch: every city also has a night version with stars, lit windows, glowing street lamps and headlights. Reaching 1000 points counts as a win.',
   setup: (ctx) => ({ score: null, tools: ctx.options.tools !== 'off', coins: 0, city: THEMES[0].id }),
   activePlayers: (s) => (s.score === null ? [0] : []),
   view: (s) => s,

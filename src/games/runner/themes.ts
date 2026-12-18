@@ -30,6 +30,8 @@ export interface Theme {
   low: { kind: LowKind; colors: string[] };
   high: { kind: HighKind; colors: string[] };
   coin: CoinKind;
+  /** The same city after dark */
+  night?: boolean;
 }
 
 // --- Skyline pieces, drawn flat against the sky at the horizon ---
@@ -860,3 +862,39 @@ export const THEMES: Theme[] = [
 ];
 
 export const themeById = (id: string | undefined) => THEMES.find((t) => t.id === id) ?? THEMES[0];
+
+/** Blends a #rrggbb colour towards another; `a` is how much of the second one */
+export function mix(hex: string, to: string, a: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const x = p(hex);
+  const y = p(to);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * a).toString(16).padStart(2, '0')).join('');
+}
+
+const NIGHT = '#0b1030';
+/** A colour seen at night: darker and bluer */
+export const dim = (hex: string, a = 0.55) => (/^#[0-9a-f]{6}$/i.test(hex) ? mix(hex, NIGHT, a) : hex);
+
+/** The night version of a city: dark sky and moon, dim streets; windows, lamps and headlights light up when drawn */
+export function nightOf(th: Theme): Theme {
+  return {
+    ...th,
+    id: th.id + '-night',
+    night: true,
+    sky: ['#050816', '#111a3d', dim(th.sky[2], 0.62)],
+    sun: { ...th.sun, r: 15, color: '#f4f1de' },
+    haze: dim(th.haze, 0.7),
+    ground: dim(th.ground),
+    curb: dim(th.curb),
+    road: [dim(th.road[0], 0.5), dim(th.road[1], 0.5)],
+    houses: { ...th.houses, walls: th.houses.walls.map((c) => dim(c)), roof: dim(th.houses.roof), trim: dim(th.houses.trim, 0.45), window: dim(th.houses.window, 0.35) },
+    lamp: dim(th.lamp, 0.3),
+    vehicle: { body: dim(th.vehicle.body, 0.45), stripe: dim(th.vehicle.stripe, 0.4), roof: dim(th.vehicle.roof, 0.45), window: '#ffd98a' },
+    stall: { awning: [dim(th.stall.awning[0], 0.35), dim(th.stall.awning[1], 0.35)], body: dim(th.stall.body, 0.5), goods: th.stall.goods.map((c) => dim(c, 0.3)) },
+    low: { ...th.low, colors: th.low.colors.map((c) => dim(c, 0.35)) },
+    high: { ...th.high, colors: th.high.colors.map((c) => dim(c, 0.3)) },
+  };
+}
+
+/** A city by id, in its day or night look */
+export const themeFor = (id: string | undefined, night: boolean) => (night ? nightOf(themeById(id)) : themeById(id));

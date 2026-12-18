@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as S from './sim';
 import { drawRun } from './draw';
-import { THEMES, themeById } from './themes';
+import { dim, mix, nightOf, THEMES, themeById } from './themes';
 
 /** A small seeded random number source */
 function seeded(seed: number) {
@@ -192,7 +192,7 @@ describe('Şehir Koşusu', () => {
         return true;
       },
     }) as unknown as CanvasRenderingContext2D;
-    for (const th of THEMES) {
+    for (const th of [...THEMES, ...THEMES.map(nightOf)]) {
       const r = S.newRun(seeded(9));
       for (let i = 0; i < 200; i++) S.step(r, 1 / 30, autopilot(r));
       r.magnet = 5;
@@ -215,5 +215,20 @@ describe('Şehir Koşusu', () => {
     }
     expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia']);
     expect(themeById('nope').id).toBe('istanbul');
+  });
+
+  it('every city has a night version: darker, with its own sky', () => {
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(dim('rgba(1,2,3,0.5)')).toBe('rgba(1,2,3,0.5)');
+    const lum = (h: string) => [1, 3, 5].reduce((a, i) => a + parseInt(h.slice(i, i + 2), 16), 0);
+    for (const th of THEMES) {
+      const n = nightOf(th);
+      expect(n.night).toBe(true);
+      expect(n.id).toBe(th.id + '-night');
+      expect(lum(n.road[0])).toBeLessThan(lum(th.road[0]));
+      expect(n.houses.walls.every((c, i) => lum(c) < lum(th.houses.walls[i]))).toBe(true);
+      // The look changes, but nothing that matters for playing
+      expect(n.coin).toBe(th.coin);
+    }
   });
 });

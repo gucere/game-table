@@ -1,6 +1,6 @@
 /** Draws a Şehir Koşusu street in perspective, in the look of one city. */
 import * as S from './sim';
-import type { CoinKind, Theme } from './themes';
+import { dim, type CoinKind, type Theme } from './themes';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -137,6 +137,7 @@ function sky(ctx: Ctx, th: Theme, c: Cam) {
 }
 
 function paintSky(ctx: Ctx, th: Theme, shift: number) {
+  if (th.night) return paintNightSky(ctx, th, shift);
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
   g.addColorStop(0, th.sky[0]);
   g.addColorStop(0.65, th.sky[1]);
@@ -151,6 +152,53 @@ function paintSky(ctx: Ctx, th: Theme, shift: number) {
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, W, HORIZON);
   th.skyline(ctx, W, HORIZON + 1, shift);
+}
+
+/** Stars, a moon, and the skyline as dark shapes dotted with lit windows */
+function paintNightSky(ctx: Ctx, th: Theme, shift: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, th.sky[0]);
+  g.addColorStop(0.6, th.sky[1]);
+  g.addColorStop(1, th.sky[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, HORIZON + 1);
+  for (let i = 0; i < 70; i++) {
+    const a = hash(i, 101);
+    ctx.fillStyle = `rgba(255,255,240,${0.35 + hash(i, 102) * 0.6})`;
+    const size = hash(i, 103) < 0.15 ? 2 : 1.2;
+    ctx.fillRect(hash(i, 104) * W, a * a * HORIZON * 0.85, size, size);
+  }
+  const mx = th.sun.x * W;
+  const my = Math.min(th.sun.y, 0.45) * HORIZON;
+  ctx.fillStyle = 'rgba(244,241,222,0.12)';
+  ctx.beginPath();
+  ctx.arc(mx, my, th.sun.r * 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  circle(ctx, mx, my, th.sun.r, th.sun.color);
+  circle(ctx, mx - th.sun.r * 0.3, my - th.sun.r * 0.2, th.sun.r * 0.18, 'rgba(180,175,150,0.5)');
+  circle(ctx, mx + th.sun.r * 0.35, my + th.sun.r * 0.3, th.sun.r * 0.12, 'rgba(180,175,150,0.5)');
+  if (typeof document === 'undefined') {
+    th.skyline(ctx, W, HORIZON + 1, shift);
+    ctx.fillStyle = 'rgba(8,12,36,0.6)';
+    ctx.fillRect(0, HORIZON - 200, W, 201);
+    return;
+  }
+  // The skyline is drawn on its own layer so only its shapes get darkened and lit
+  const layer = document.createElement('canvas');
+  layer.width = W;
+  layer.height = Math.ceil(HORIZON) + 2;
+  const l = layer.getContext('2d');
+  if (!l) return;
+  th.skyline(l, W, HORIZON + 1, shift);
+  l.globalCompositeOperation = 'source-atop';
+  l.fillStyle = 'rgba(9,13,38,0.72)';
+  l.fillRect(0, 0, layer.width, layer.height);
+  for (let i = 0; i < 260; i++) {
+    if (hash(i, 105) < 0.45) continue;
+    l.fillStyle = hash(i, 106) < 0.8 ? 'rgba(255,214,130,0.95)' : 'rgba(200,230,255,0.9)';
+    l.fillRect(hash(i, 107) * W, HORIZON - hash(i, 108) * 150, 2, 2);
+  }
+  ctx.drawImage(layer, 0, 0);
 }
 
 function street(ctx: Ctx, th: Theme, c: Cam, z: number) {
@@ -224,6 +272,7 @@ function building(ctx: Ctx, th: Theme, c: Cam, side: number, i: number) {
     const cols = 3;
     // Windows and trims are gathered and filled once per colour: far fewer draw calls
     const panes: Pt[][] = [];
+    const lit: Pt[][] = [];
     const trims: Pt[][] = [];
     for (let fl = 0; fl < floors; fl++) {
       const y0 = 0.9 + fl * 1.45;
@@ -237,6 +286,7 @@ function building(ctx: Ctx, th: Theme, c: Cam, side: number, i: number) {
         const bottom = door ? 0 : y0;
         const pane = [P(c, X, bottom, za), P(c, X, top, za), P(c, X, top, zb), P(c, X, bottom, zb)];
         if (door) poly(ctx, pane, shade(wall, -0.55));
+        else if (th.night && hash(i * 31 + fl * 7 + col, side + 40) < 0.5) lit.push(pane);
         else panes.push(pane);
         if (hs.extra === 'shutters' && !door && za - c.z < 30) {
           trims.push([P(c, X, bottom, za - 0.28), P(c, X, top, za - 0.28), P(c, X, top, za - 0.05), P(c, X, bottom, za - 0.05)]);
@@ -247,6 +297,7 @@ function building(ctx: Ctx, th: Theme, c: Cam, side: number, i: number) {
       }
     }
     polys(ctx, panes, hs.window);
+    polys(ctx, lit, '#ffd27a');
     polys(ctx, trims, hs.trim);
     // Balconies and tile bands go in front of the windows
     for (let fl = 0; fl < floors; fl++) {
@@ -396,17 +447,18 @@ function roofFront(ctx: Ctx, th: Theme, c: Cam, X: number, d: number, h: number,
 function tree(ctx: Ctx, th: Theme, c: Cam, x: number, z: number, seed: number) {
   const at = project(c, x, 0, z);
   if (!at) return;
+  const n = (col: string) => (th.night ? dim(col, 0.6) : col);
   ctx.globalAlpha = fade(at.dz);
   local(ctx, at, () => {
     const kind = th.tree;
     if (kind === 'palm') {
-      ctx.strokeStyle = '#8a6a44';
+      ctx.strokeStyle = n('#8a6a44');
       ctx.lineWidth = 0.18;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.quadraticCurveTo(0.3, 2, 0.1, 4.2);
       ctx.stroke();
-      ctx.fillStyle = '#3f8f4a';
+      ctx.fillStyle = n('#3f8f4a');
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2;
         ctx.beginPath();
@@ -415,20 +467,20 @@ function tree(ctx: Ctx, th: Theme, c: Cam, x: number, z: number, seed: number) {
       }
       return;
     }
-    rect(ctx, -0.1, 0, 0.2, kind === 'cypress' ? 0.6 : 1.6, '#6b4a32');
+    rect(ctx, -0.1, 0, 0.2, kind === 'cypress' ? 0.6 : 1.6, n('#6b4a32'));
     if (kind === 'cypress') {
-      ctx.fillStyle = '#3d5a2a';
+      ctx.fillStyle = n('#3d5a2a');
       ctx.beginPath();
       ctx.ellipse(0, 2.6, 0.45, 2.3, 0, 0, Math.PI * 2);
       ctx.fill();
       return;
     }
-    const leaf = kind === 'autumn' ? ['#d9622b', '#e9a23b', '#b8402a'][seed % 3] : kind === 'orange' ? '#3f7d3a' : kind === 'cherry' ? '#f7b6cf' : '#5a9a48';
+    const leaf = n(kind === 'autumn' ? ['#d9622b', '#e9a23b', '#b8402a'][seed % 3] : kind === 'orange' ? '#3f7d3a' : kind === 'cherry' ? '#f7b6cf' : '#5a9a48');
     circle(ctx, 0, 2.3, 1.05, leaf);
     circle(ctx, -0.55, 1.9, 0.7, shade(leaf, -0.12));
     circle(ctx, 0.6, 2, 0.7, shade(leaf, 0.08));
-    if (kind === 'cherry') for (let i = 0; i < 8; i++) circle(ctx, Math.cos(i * 2.4) * 0.8, 2.1 + Math.sin(i * 1.9) * 0.6, 0.1, '#fde4ee');
-    if (kind === 'orange') for (let i = 0; i < 6; i++) circle(ctx, Math.cos(i * 2.1) * 0.7, 2.2 + Math.sin(i * 1.7) * 0.6, 0.12, '#f08a24');
+    if (kind === 'cherry') for (let i = 0; i < 8; i++) circle(ctx, Math.cos(i * 2.4) * 0.8, 2.1 + Math.sin(i * 1.9) * 0.6, 0.1, n('#fde4ee'));
+    if (kind === 'orange') for (let i = 0; i < 6; i++) circle(ctx, Math.cos(i * 2.1) * 0.7, 2.2 + Math.sin(i * 1.7) * 0.6, 0.12, n('#f08a24'));
   });
   ctx.globalAlpha = 1;
 }
@@ -437,10 +489,24 @@ function lamp(ctx: Ctx, th: Theme, c: Cam, x: number, z: number) {
   const at = project(c, x, 0, z);
   if (!at) return;
   ctx.globalAlpha = fade(at.dz);
+  if (th.night) {
+    // A pool of warm light on the street under the lamp
+    const pool = project(c, x * 0.8, 0, z);
+    if (pool) {
+      ctx.fillStyle = 'rgba(255,205,120,0.16)';
+      ctx.beginPath();
+      ctx.ellipse(pool.x, pool.y, pool.k * 1.1, pool.k * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   local(ctx, at, () => {
     rect(ctx, -0.05, 0, 0.1, 3, th.lamp);
     rect(ctx, -0.16, 2.9, 0.32, 0.35, th.lamp);
-    rect(ctx, -0.1, 2.95, 0.2, 0.22, '#ffe9a8');
+    if (th.night) {
+      circle(ctx, 0, 3.06, 0.7, 'rgba(255,214,140,0.12)');
+      circle(ctx, 0, 3.06, 0.38, 'rgba(255,220,150,0.25)');
+    }
+    rect(ctx, -0.1, 2.95, 0.2, 0.22, th.night ? '#fff1c4' : '#ffe9a8');
   });
   ctx.globalAlpha = 1;
 }
@@ -451,6 +517,11 @@ function vehicle(ctx: Ctx, th: Theme, c: Cam, o: S.Obstacle) {
   const v = th.vehicle;
   const x0 = o.lane - 0.44;
   const x1 = o.lane + 0.44;
+  if (th.night && o.z - 3 > c.z + 0.4) {
+    // Headlight beams on the street in front of it
+    const g = [P(c, o.lane - 0.36, 0, o.z), P(c, o.lane + 0.36, 0, o.z), P(c, o.lane + 0.62, 0, o.z - 3), P(c, o.lane - 0.62, 0, o.z - 3)];
+    poly(ctx, g, 'rgba(255,238,180,0.16)');
+  }
   const at = box(ctx, c, x0, x1, 0.15, S.BLOCK_H, o.z, o.z + o.len, v.body);
   // Windows along the side that faces the camera
   const sx = c.x < x0 ? x0 : c.x > x1 ? x1 : null;
@@ -467,6 +538,11 @@ function vehicle(ctx: Ctx, th: Theme, c: Cam, o: S.Obstacle) {
     rect(ctx, -0.36, 1.15, 0.72, 0.8, v.window);
     rect(ctx, -0.36, 1.68, 0.72, 0.06, 'rgba(255,255,255,0.25)');
     rect(ctx, -0.44, 0.75, 0.88, 0.2, v.stripe);
+    if (th.night) {
+      // A glow around each light
+      circle(ctx, -0.3, 0.5, 0.2, 'rgba(255,244,200,0.35)');
+      circle(ctx, 0.3, 0.5, 0.2, 'rgba(255,244,200,0.35)');
+    }
     circle(ctx, -0.3, 0.5, 0.08, '#fff6c8');
     circle(ctx, 0.3, 0.5, 0.08, '#fff6c8');
     rect(ctx, -0.18, 2.1, 0.36, 0.14, '#1a1a1a');
