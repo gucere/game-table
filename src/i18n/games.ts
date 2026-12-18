@@ -79,6 +79,7 @@ export const GAME_NAMES: Record<string, { en: string; tr: string }> = {
   'casus-kim': { en: 'Who’s the Spy?', tr: 'Casus Kim?' },
   go: { en: 'Go', tr: 'Go' },
   'tugla-kirma': { en: 'Brick Smash', tr: 'Tuğla Kırma' },
+  'sehir-kosusu': { en: 'City Run', tr: 'Şehir Koşusu' },
   'kelime-zinciri': { en: 'Word Chain', tr: 'Kelime Zinciri' },
   'super-xox': { en: 'Super Tic-Tac-Toe', tr: 'Süper XOX' },
   'yalanci-zar': { en: 'Liar’s Dice', tr: 'Yalancı Zar' },

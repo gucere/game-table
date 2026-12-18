@@ -2332,3 +2332,46 @@
   width: min(60vw, 260px);
   font-size: 1.2rem;
 }
+
+/* Şehir Koşusu */
+.run-wrap {
+  position: relative;
+  width: min(100%, 400px, max(240px, calc((100vh - 380px) * 0.6667)));
+  margin: 0 auto;
+}
+.run-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 480 / 720;
+  border-radius: 14px;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.run-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 1.1rem;
+  color: #fff;
+  background: rgba(7, 11, 24, 0.45);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.run-overlay strong {
+  font-size: 1.5rem;
+}
+.run-pad {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.run-pad .btn {
+  min-width: 52px;
+}

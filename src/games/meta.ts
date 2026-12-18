@@ -29,6 +29,7 @@ export const ADDED: Record<string, string> = {
   'super-xox': '2026-11-15',
   'yalanci-zar': '2026-11-15',
   'kulaktan-kulaga-cizim': '2026-11-15',
+  'sehir-kosusu': '2026-12-18',
 };
 
 export const NEW_DAYS = 14;
@@ -113,6 +114,7 @@ export const LENGTH: Record<string, Length> = {
   'coin-flip': 'quick',
   // Solo and arcade
   marti: 'quick',
+  'sehir-kosusu': 'quick',
   'uzay-savunmasi': 'quick',
   'tugla-kirma': 'quick',
   'hava-hokeyi': 'quick',

@@ -346,6 +346,11 @@ export const GAME_TEXT_TR: Record<string, { tagline: string; rules?: string }> =
     rules:
       'Siyah (ilk oyuncu) ve Beyaz sırayla boş bir noktaya taş koyar. Çizgiler boyunca yan yana duran taşlar bir grup oluşturur; grubun yanındaki boş noktalar onun nefesleridir. Bir grubun son nefesini alırsan o grubu esir edersin. Hiç nefesi kalmayacak bir taş koyamazsın (esir almıyorsa) ve bir ko’yu hemen geri alamazsın. Taş koymak yerine pas diyebilirsin; ikiniz üst üste pas deyince oyun sayılır: tahtadaki taşların ve yalnızca senin çevrelediğin boş noktalar. Beyaz ikinci oynadığı için komi puanı alır. Sonda tahtada kalan her taş sayılır, o yüzden pas demeden önce ölü taşları esir et.',
   },
+  'sehir-kosusu': {
+    tagline: 'Yedi şehirde koş: kaç, zıpla, kay; dayanabildiğin kadar.',
+    rules:
+      'Üç şeritli bir sokakta koşuyorsun ve gittikçe hızlanıyorsun. Kaydır ya da ok tuşlarını (veya WASD) kullan: sağ ve sol şerit değiştirir, yukarı zıplar, aşağı kayar. El arabası, sandık, bank gibi alçak şeylerin üstünden zıpla, pankartların ve çamaşır iplerinin altından kay, tramvaylardan ve tezgâhlardan yana kaç. Koştukça puan kazanırsın, topladığın her ikram 10 puan daha. Arada bir ikramları sana çeken bir mıknatıs, bir çarpışmadan kurtaran bir kalkan ya da bir süre ×2 puan bulursun. Sokağın üstünden bir şehir seç: İstanbul, Boston, Münih, Tübingen, İtalya, İspanya ya da Barcelona. Şehir yalnızca görünümü değiştirir. 1000 puana ulaşmak galibiyet sayılır.',
+  },
   'tugla-kirma': {
     tagline: 'Topu sektir, bütün tuğlaları kır.',
     rules:
