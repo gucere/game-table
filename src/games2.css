@@ -2375,3 +2375,56 @@
 .run-pad .btn {
   min-width: 52px;
 }
+.run-bar {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.run-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.run-who .run-portrait {
+  width: 18px;
+  height: 24px;
+}
+.run-portrait {
+  width: 45px;
+  height: 60px;
+}
+.run-portrait.locked {
+  filter: grayscale(1) brightness(0.55);
+}
+.run-chars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.run-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.run-char.on {
+  border-color: var(--accent, #e9c46a);
+  background: rgba(255, 255, 255, 0.12);
+}
+.run-char:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+.run-char small {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}

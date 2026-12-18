@@ -1,6 +1,7 @@
 /** Draws a Şehir Koşusu street in perspective, in the look of one city. */
 import * as S from './sim';
 import { dim, type CoinKind, type Theme } from './themes';
+import { CHARACTERS, drawCharacter, type Character } from './characters';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -1126,7 +1127,7 @@ function power(ctx: Ctx, c: Cam, p: S.Power, t: number) {
 
 // --- The runner, seen from behind ---
 
-function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean) {
+function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean, ch: Character) {
   const shake = r.bump > 0 ? Math.sin(r.time * 80) * 0.06 : 0;
   const ground = project(c, r.x + shake, S.floorAt(r), r.z)!;
   // Shadow
@@ -1169,62 +1170,14 @@ function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean) {
     });
   }
   local(ctx, at, () => {
-    const t = r.time * 14;
-    const swing = r.y > 0 || crashed ? 0 : Math.sin(t);
-    const skin = '#f1c27d';
-    const hoodie = '#ff7a3d';
-    const pants = '#2f4a7a';
     if (crashed) ctx.rotate(0.5);
-    if (r.slide > 0 && !crashed) {
-      // Sliding: low and leaning back
-      rect(ctx, -0.22, 0, 0.18, 0.18, pants);
-      rect(ctx, 0.04, 0, 0.18, 0.18, pants);
-      ctx.fillStyle = hoodie;
-      ctx.beginPath();
-      ctx.ellipse(0, 0.32, 0.26, 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      rect(ctx, -0.17, 0.2, 0.34, 0.26, '#3a7d44');
-      circle(ctx, 0, 0.55, 0.14, '#3b2a20');
-      rect(ctx, -0.15, 0.58, 0.3, 0.06, '#1f6fb8');
-      return;
-    }
-    const tuck = r.y > 0 ? 0.18 : 0;
-    // Legs
-    rect(ctx, -0.17, tuck + Math.max(0, swing) * 0.15, 0.14, 0.62 - tuck, pants);
-    rect(ctx, 0.03, tuck + Math.max(0, -swing) * 0.15, 0.14, 0.62 - tuck, pants);
-    rect(ctx, -0.19, tuck + Math.max(0, swing) * 0.15, 0.17, 0.09, '#f8f9fa');
-    rect(ctx, 0.02, tuck + Math.max(0, -swing) * 0.15, 0.17, 0.09, '#f8f9fa');
-    if (r.springs > 0) {
-      // Green springs under the shoes
-      ctx.strokeStyle = '#2b8a3e';
-      ctx.lineWidth = 0.04;
-      for (const [fx, lift] of [
-        [-0.105, Math.max(0, swing)],
-        [0.105, Math.max(0, -swing)],
-      ]) {
-        const base = tuck + lift * 0.15;
-        ctx.beginPath();
-        for (let i = 0; i <= 4; i++) ctx.lineTo(fx + (i % 2 ? 0.06 : -0.06), base - 0.02 - i * 0.05);
-        ctx.stroke();
-      }
-    }
-    // Arms
-    rect(ctx, -0.3, 0.75 + swing * 0.1, 0.1, 0.38, hoodie);
-    rect(ctx, 0.2, 0.75 - swing * 0.1, 0.1, 0.38, hoodie);
-    circle(ctx, -0.25, 0.74 + swing * 0.1, 0.055, skin);
-    circle(ctx, 0.25, 0.74 - swing * 0.1, 0.055, skin);
-    // Body and backpack
-    rect(ctx, -0.22, 0.6, 0.44, 0.58, hoodie);
-    rect(ctx, -0.17, 0.66, 0.34, 0.42, '#3a7d44');
-    rect(ctx, -0.17, 0.98, 0.34, 0.06, '#2c5f34');
-    // Head with a cap, from behind
-    circle(ctx, 0, 1.32, 0.16, '#3b2a20');
-    ctx.fillStyle = '#1f6fb8';
-    ctx.beginPath();
-    ctx.arc(0, 1.36, 0.165, 0, Math.PI);
-    ctx.fill();
-    circle(ctx, -0.16, 1.3, 0.04, skin);
-    circle(ctx, 0.16, 1.3, 0.04, skin);
+    drawCharacter(ctx, ch, {
+      swing: r.y > S.floorAt(r) + 0.01 || crashed || r.fly > 0 ? 0 : Math.sin(r.time * 14),
+      tuck: r.y > S.floorAt(r) + 0.01 ? 0.18 : 0,
+      slide: r.slide > 0 && !crashed,
+      time: r.time,
+      springs: r.springs > 0,
+    });
   });
   ctx.globalAlpha = 1;
   if (r.shield > 0) {
@@ -1239,10 +1192,54 @@ function runner(ctx: Ctx, c: Cam, r: S.Run, crashed: boolean) {
   }
 }
 
+/** A gold ribbon across the street where your best run ended */
+function bestRibbon(ctx: Ctx, c: Cam, z: number, label: string) {
+  const l = project(c, -ROAD, 0, z);
+  const rr = project(c, ROAD, 0, z);
+  if (!l || !rr) return;
+  ctx.globalAlpha = fade(l.dz);
+  // A checked line on the road
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const a = P(c, -ROAD + (i * 2 * ROAD) / n, 0, z);
+    const b = P(c, -ROAD + ((i + 1) * 2 * ROAD) / n, 0, z + 0.4);
+    ctx.fillStyle = i % 2 ? '#ffffff' : '#212529';
+    ctx.fillRect(a.x, b.y, b.x - a.x, a.y - b.y);
+  }
+  local(ctx, project(c, 0, 0, z)!, () => {
+    rect(ctx, -ROAD, 0, 0.06, 3.4, '#f1f3f5');
+    rect(ctx, ROAD - 0.06, 0, 0.06, 3.4, '#f1f3f5');
+    rect(ctx, -ROAD, 2.9, ROAD * 2, 0.42, '#f2c230');
+    rect(ctx, -ROAD, 2.9, ROAD * 2, 0.05, '#e67700');
+  });
+  ctx.fillStyle = '#5c3d00';
+  ctx.font = `bold ${Math.max(6, l.k * 0.3)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const mid = project(c, 0, 3.11, z)!;
+  ctx.fillText(label, mid.x, mid.y);
+  ctx.globalAlpha = 1;
+}
+
+const cameraFor = (r: S.Run): Cam => ({ x: r.x * 0.6, y: CAM_Y + Math.max(0, r.y - 0.4) * 0.8, z: r.z - CAM_BACK });
+
+/** Where the runner's middle is on screen, for things like "+10" pops */
+export function runnerScreen(r: S.Run) {
+  return project(cameraFor(r), r.x, r.y + 1, r.z)!;
+}
+
+export interface Extras {
+  character?: Character;
+  /** Distance of your best run, and the word to write on its ribbon */
+  best?: number;
+  bestLabel?: string;
+}
+
 // --- Everything ---
 
-export function drawRun(ctx: Ctx, th: Theme, r: S.Run) {
-  const c: Cam = { x: r.x * 0.6, y: CAM_Y + Math.max(0, r.y - 0.4) * 0.8, z: r.z - CAM_BACK };
+export function drawRun(ctx: Ctx, th: Theme, r: S.Run, extras: Extras = {}) {
+  const c = cameraFor(r);
+  const ch = extras.character ?? CHARACTERS[0];
   sky(ctx, th, c);
   street(ctx, th, c, r.z);
   const items: Item[] = [];
@@ -1285,7 +1282,9 @@ export function drawRun(ctx: Ctx, th: Theme, r: S.Run) {
   for (const cn of r.coins) if (!cn.taken && cn.z < c.z + FAR) items.push({ z: cn.z - 0.01, draw: () => coin(ctx, th, c, cn, r) });
   for (const p of r.powers) if (!p.taken && p.z < c.z + FAR) items.push({ z: p.z - 0.01, draw: () => power(ctx, c, p, r.time) });
   // Up on a roof or in the air, the runner is above everything around them
-  items.push({ z: r.y > S.BLOCK_H - 0.5 ? c.z : r.z - 0.2, draw: () => runner(ctx, c, r, r.over) });
+  items.push({ z: r.y > S.BLOCK_H - 0.5 ? c.z : r.z - 0.2, draw: () => runner(ctx, c, r, r.over, ch) });
+  const best = extras.best ?? 0;
+  if (best > 50 && best > r.z - 0.5 && best < c.z + FAR) items.push({ z: best, draw: () => bestRibbon(ctx, c, best, extras.bestLabel ?? '') });
   items.sort((a, b) => b.z - a.z);
   for (const it of items) it.draw();
   if (r.over) {

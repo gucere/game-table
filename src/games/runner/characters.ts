@@ -1,0 +1,326 @@
+/**
+ * The runners you can pick in Şehir Koşusu, drawn from behind. Some are free, the rest unlock
+ * once you have collected enough treats over all your runs. Only the look changes.
+ */
+
+type Ctx = CanvasRenderingContext2D;
+
+type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot';
+type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel';
+
+export interface Character {
+  id: string;
+  name: string;
+  /** Treats needed over all runs to unlock it */
+  unlock: number;
+  skin: string;
+  hair: string;
+  top: string;
+  pants: string;
+  shoes: string;
+  head: Head;
+  headColor: string;
+  back: Back;
+  backColor: string;
+  /** A long skirt over the legs */
+  skirt?: string;
+}
+
+export const CHARACTERS: Character[] = [
+  { id: 'courier', name: 'Courier', unlock: 0, skin: '#f1c27d', hair: '#3b2a20', top: '#ff7a3d', pants: '#2f4a7a', shoes: '#f8f9fa', head: 'cap', headColor: '#1f6fb8', back: 'backpack', backColor: '#3a7d44' },
+  { id: 'skater', name: 'Skater', unlock: 0, skin: '#c68642', hair: '#1c1c1c', top: '#2f9e44', pants: '#343a40', shoes: '#e03131', head: 'beanie', headColor: '#f2c230', back: 'skateboard', backColor: '#7048e8' },
+  { id: 'student', name: 'Student', unlock: 0, skin: '#ffdbac', hair: '#8d5524', top: '#845ef7', pants: '#495057', shoes: '#ffffff', head: 'ponytail', headColor: '#e64980', back: 'satchel', backColor: '#a0522d' },
+  { id: 'chef', name: 'Chef', unlock: 100, skin: '#e0ac69', hair: '#2b2b2b', top: '#f8f9fa', pants: '#212529', shoes: '#212529', head: 'chef', headColor: '#ffffff', back: 'apron', backColor: '#dee2e6' },
+  { id: 'auntie', name: 'Auntie', unlock: 250, skin: '#f1c27d', hair: '#5a3a28', top: '#9c36b5', pants: '#5a3a28', shoes: '#343a40', head: 'scarf', headColor: '#e8590c', back: 'shopping', backColor: '#2b8a3e', skirt: '#364fc7' },
+  { id: 'cat', name: 'Street cat', unlock: 450, skin: '#f08c00', hair: '#f08c00', top: '#f59f00', pants: '#f59f00', shoes: '#fff4e6', head: 'cat', headColor: '#f59f00', back: 'tail', backColor: '#e67700' },
+  { id: 'gull', name: 'Seagull', unlock: 700, skin: '#ffffff', hair: '#ffffff', top: '#f8f9fa', pants: '#f76707', shoes: '#f76707', head: 'gull', headColor: '#ffffff', back: 'none', backColor: '#adb5bd' },
+  { id: 'robot', name: 'Robot', unlock: 1000, skin: '#adb5bd', hair: '#868e96', top: '#adb5bd', pants: '#868e96', shoes: '#495057', head: 'robot', headColor: '#ced4da', back: 'panel', backColor: '#495057' },
+  { id: 'astronaut', name: 'Astronaut', unlock: 1500, skin: '#ffffff', hair: '#ffffff', top: '#f1f3f5', pants: '#e9ecef', shoes: '#868e96', head: 'helmet', headColor: '#ffffff', back: 'lifepack', backColor: '#dee2e6' },
+];
+
+export const characterById = (id: string | undefined) => CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
+export const isUnlocked = (ch: Character, treats: number) => treats >= ch.unlock;
+
+export interface Pose {
+  /** -1..1, the legs and arms swinging */
+  swing: number;
+  /** Legs pulled up in a jump */
+  tuck: number;
+  slide: boolean;
+  time: number;
+  springs: boolean;
+}
+
+function rect(ctx: Ctx, x: number, y: number, w: number, h: number, fill: string) {
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+}
+function circle(ctx: Ctx, x: number, y: number, r: number, fill: string) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+function ellipse(ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: string, rot = 0) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  ctx.fill();
+}
+function tri(ctx: Ctx, pts: number[], fill: string) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** The head (and whatever is on it) centred at (x, y), seen from behind */
+function head(ctx: Ctx, ch: Character, x: number, y: number, t: number) {
+  const r = 0.16;
+  switch (ch.head) {
+    case 'cap':
+      circle(ctx, x, y, r, ch.hair);
+      ctx.fillStyle = ch.headColor;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.04, r + 0.005, 0, Math.PI);
+      ctx.fill();
+      break;
+    case 'beanie':
+      circle(ctx, x, y, r, ch.hair);
+      ctx.fillStyle = ch.headColor;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.01, r + 0.01, 0, Math.PI);
+      ctx.fill();
+      rect(ctx, x - r - 0.01, y - 0.02, (r + 0.01) * 2, 0.06, '#e8590c');
+      circle(ctx, x, y + r + 0.04, 0.05, '#ffffff');
+      break;
+    case 'ponytail': {
+      const sway = Math.sin(t * 7) * 0.05;
+      circle(ctx, x, y, r, ch.hair);
+      ellipse(ctx, x + sway, y - 0.2, 0.07, 0.16, ch.hair, sway);
+      circle(ctx, x, y - 0.06, 0.035, ch.headColor);
+      break;
+    }
+    case 'chef':
+      circle(ctx, x, y, r, ch.hair);
+      rect(ctx, x - 0.15, y + 0.05, 0.3, 0.22, ch.headColor);
+      circle(ctx, x - 0.1, y + 0.3, 0.09, ch.headColor);
+      circle(ctx, x + 0.1, y + 0.3, 0.09, ch.headColor);
+      circle(ctx, x, y + 0.34, 0.1, ch.headColor);
+      rect(ctx, x - 0.16, y + 0.04, 0.32, 0.04, '#dee2e6');
+      break;
+    case 'scarf':
+      circle(ctx, x, y + 0.01, r + 0.02, ch.headColor);
+      tri(ctx, [x - 0.17, y, x + 0.17, y, x, y - 0.3], ch.headColor);
+      for (const [dx, dy] of [
+        [-0.07, 0.06],
+        [0.06, 0.08],
+        [0, -0.06],
+        [-0.04, -0.16],
+        [0.05, -0.04],
+      ])
+        circle(ctx, x + dx, y + dy, 0.022, '#fff3bf');
+      break;
+    case 'helmet':
+      circle(ctx, x, y + 0.02, 0.22, ch.headColor);
+      ctx.strokeStyle = '#adb5bd';
+      ctx.lineWidth = 0.03;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.02, 0.22, 0, Math.PI * 2);
+      ctx.stroke();
+      rect(ctx, x - 0.2, y - 0.2, 0.4, 0.05, '#adb5bd');
+      circle(ctx, x + 0.2, y + 0.06, 0.03, '#4dabf7');
+      break;
+    case 'cat':
+      circle(ctx, x, y, r, ch.headColor);
+      tri(ctx, [x - 0.15, y + 0.06, x - 0.05, y + 0.12, x - 0.12, y + 0.26], ch.headColor);
+      tri(ctx, [x + 0.15, y + 0.06, x + 0.05, y + 0.12, x + 0.12, y + 0.26], ch.headColor);
+      tri(ctx, [x - 0.12, y + 0.1, x - 0.07, y + 0.13, x - 0.11, y + 0.21], '#ffc9c9');
+      tri(ctx, [x + 0.12, y + 0.1, x + 0.07, y + 0.13, x + 0.11, y + 0.21], '#ffc9c9');
+      for (const dy of [0.08, 0.02, -0.04]) rect(ctx, x - 0.05, y + dy, 0.1, 0.025, '#d9480f');
+      break;
+    case 'gull':
+      circle(ctx, x, y, r, ch.headColor);
+      tri(ctx, [x + 0.12, y - 0.03, x + 0.3, y - 0.07, x + 0.12, y - 0.1], '#fab005');
+      circle(ctx, x + 0.11, y + 0.02, 0.025, '#212529');
+      break;
+    case 'robot':
+      rect(ctx, x - 0.16, y - 0.14, 0.32, 0.28, ch.headColor);
+      rect(ctx, x - 0.16, y - 0.14, 0.32, 0.05, '#868e96');
+      rect(ctx, x - 0.01, y + 0.14, 0.02, 0.12, '#495057');
+      circle(ctx, x, y + 0.28, 0.04, Math.floor(t * 3) % 2 ? '#fa5252' : '#ffa8a8');
+      rect(ctx, x - 0.2, y - 0.05, 0.04, 0.1, '#868e96');
+      rect(ctx, x + 0.16, y - 0.05, 0.04, 0.1, '#868e96');
+      break;
+  }
+}
+
+/** Something carried on the back, drawn over the body */
+function back(ctx: Ctx, ch: Character, t: number, swing: number) {
+  const c = ch.backColor;
+  switch (ch.back) {
+    case 'backpack':
+      rect(ctx, -0.17, 0.66, 0.34, 0.42, c);
+      rect(ctx, -0.17, 0.98, 0.34, 0.06, 'rgba(0,0,0,0.18)');
+      break;
+    case 'skateboard':
+      ctx.save();
+      ctx.translate(0, 0.9);
+      ctx.rotate(0.25);
+      rect(ctx, -0.09, -0.36, 0.18, 0.72, c);
+      rect(ctx, -0.09, -0.36, 0.18, 0.06, 'rgba(255,255,255,0.4)');
+      for (const wy of [-0.26, 0.26]) {
+        circle(ctx, -0.1, wy, 0.04, '#f8f9fa');
+        circle(ctx, 0.1, wy, 0.04, '#f8f9fa');
+      }
+      ctx.restore();
+      break;
+    case 'satchel':
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 0.05;
+      ctx.beginPath();
+      ctx.moveTo(-0.2, 1.12);
+      ctx.lineTo(0.2, 0.68);
+      ctx.stroke();
+      rect(ctx, 0.12, 0.5 + swing * 0.03, 0.2, 0.2, c);
+      rect(ctx, 0.12, 0.62 + swing * 0.03, 0.2, 0.05, 'rgba(0,0,0,0.2)');
+      break;
+    case 'apron':
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 0.04;
+      ctx.beginPath();
+      ctx.moveTo(-0.22, 0.78);
+      ctx.lineTo(0.22, 0.78);
+      ctx.moveTo(0, 0.78);
+      ctx.lineTo(-0.08 + swing * 0.02, 0.6);
+      ctx.moveTo(0, 0.78);
+      ctx.lineTo(0.08 + swing * 0.02, 0.6);
+      ctx.stroke();
+      circle(ctx, 0, 0.78, 0.04, c);
+      break;
+    case 'shopping': {
+      // A net bag of vegetables swinging from one hand
+      const by = 0.55 - swing * 0.06;
+      ctx.strokeStyle = '#495057';
+      ctx.lineWidth = 0.02;
+      ctx.beginPath();
+      ctx.moveTo(0.27, 0.74 - swing * 0.1);
+      ctx.lineTo(0.34, by + 0.12);
+      ctx.stroke();
+      ellipse(ctx, 0.36, by, 0.12, 0.14, 'rgba(240,240,240,0.9)');
+      circle(ctx, 0.32, by + 0.02, 0.05, '#e03131');
+      circle(ctx, 0.41, by - 0.02, 0.05, '#f08c00');
+      ellipse(ctx, 0.36, by + 0.1, 0.03, 0.08, c);
+      break;
+    }
+    case 'lifepack':
+      rect(ctx, -0.2, 0.68, 0.4, 0.46, c);
+      rect(ctx, -0.14, 0.76, 0.1, 0.06, '#e03131');
+      rect(ctx, 0.04, 0.76, 0.1, 0.06, '#4dabf7');
+      rect(ctx, -0.16, 0.9, 0.32, 0.16, '#adb5bd');
+      break;
+    case 'panel':
+      rect(ctx, -0.15, 0.7, 0.3, 0.36, c);
+      for (let i = 0; i < 3; i++) circle(ctx, -0.08 + i * 0.08, 0.96, 0.03, ['#51cf66', '#fcc419', '#ff6b6b'][(i + Math.floor(t * 2)) % 3]);
+      rect(ctx, -0.1, 0.76, 0.2, 0.08, '#343a40');
+      break;
+    case 'tail': {
+      const s = Math.sin(t * 6) * 0.12;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 0.08;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0.62);
+      ctx.quadraticCurveTo(0.35 + s, 0.55, 0.28 + s, 1.0);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      break;
+    }
+    case 'none':
+      break;
+  }
+}
+
+/**
+ * Draws a character with its feet at (0, 0), y going up, one unit per metre. The context should
+ * already be flipped so y points up.
+ */
+export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
+  const { swing, tuck, time } = p;
+  const animal = ch.head === 'cat' || ch.head === 'gull';
+  if (p.slide) {
+    // Low and leaning back
+    rect(ctx, -0.22, 0, 0.18, 0.18, ch.skirt ?? ch.pants);
+    rect(ctx, 0.04, 0, 0.18, 0.18, ch.skirt ?? ch.pants);
+    ellipse(ctx, 0, 0.32, 0.26, 0.2, ch.top);
+    if (ch.back === 'backpack' || ch.back === 'lifepack' || ch.back === 'panel') rect(ctx, -0.17, 0.2, 0.34, 0.26, ch.backColor);
+    if (ch.back === 'tail') {
+      ctx.strokeStyle = ch.backColor;
+      ctx.lineWidth = 0.08;
+      ctx.beginPath();
+      ctx.moveTo(0, 0.2);
+      ctx.quadraticCurveTo(0.4, 0.15, 0.35, 0.45);
+      ctx.stroke();
+    }
+    head(ctx, ch, 0, 0.58, time);
+    return;
+  }
+  // Legs, or a long skirt with just the feet showing
+  const lift = (s: number) => tuck + Math.max(0, s) * 0.15;
+  const legW = ch.head === 'gull' ? 0.05 : 0.14;
+  if (ch.skirt) {
+    rect(ctx, -0.17, lift(swing), 0.13, 0.3, ch.pants);
+    rect(ctx, 0.04, lift(-swing), 0.13, 0.3, ch.pants);
+  } else {
+    rect(ctx, -0.1 - legW / 2, lift(swing), legW, 0.62 - tuck, ch.pants);
+    rect(ctx, 0.1 - legW / 2, lift(-swing), legW, 0.62 - tuck, ch.pants);
+  }
+  rect(ctx, -0.19, lift(swing), 0.17, 0.09, ch.shoes);
+  rect(ctx, 0.02, lift(-swing), 0.17, 0.09, ch.shoes);
+  if (p.springs) {
+    ctx.strokeStyle = '#2b8a3e';
+    ctx.lineWidth = 0.04;
+    for (const [fx, s] of [
+      [-0.105, swing],
+      [0.105, -swing],
+    ]) {
+      const base = lift(s);
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i++) ctx.lineTo(fx + (i % 2 ? 0.06 : -0.06), base - 0.02 - i * 0.05);
+      ctx.stroke();
+    }
+  }
+  if (ch.skirt) tri(ctx, [-0.26, 0.22, 0.26, 0.22, 0.2, 0.66, -0.2, 0.66], ch.skirt);
+  // Arms (wings for the gull, flapping)
+  if (ch.head === 'gull') {
+    const flap = Math.sin(time * 16) * 0.25;
+    for (const sx of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sx * 0.2, 1.0);
+      ctx.rotate(sx * (0.9 + flap));
+      ellipse(ctx, 0, -0.28, 0.08, 0.3, ch.backColor);
+      ellipse(ctx, 0, -0.5, 0.06, 0.1, '#343a40');
+      ctx.restore();
+    }
+  } else {
+    rect(ctx, -0.3, 0.75 + swing * 0.1, 0.1, 0.38, ch.top);
+    rect(ctx, 0.2, 0.75 - swing * 0.1, 0.1, 0.38, ch.top);
+    circle(ctx, -0.25, 0.74 + swing * 0.1, 0.055, ch.skin);
+    circle(ctx, 0.25, 0.74 - swing * 0.1, 0.055, ch.skin);
+  }
+  // Body
+  if (animal) {
+    ellipse(ctx, 0, 0.88, 0.24, 0.32, ch.top);
+    if (ch.head === 'cat') for (const dy of [0.72, 0.86, 1.0]) rect(ctx, -0.16, dy, 0.32, 0.04, '#e67700');
+    if (ch.head === 'gull') ellipse(ctx, 0, 0.95, 0.16, 0.22, '#dee2e6');
+  } else if (ch.head === 'robot') {
+    rect(ctx, -0.24, 0.6, 0.48, 0.58, ch.top);
+    rect(ctx, -0.24, 0.6, 0.48, 0.06, '#868e96');
+  } else {
+    rect(ctx, -0.22, 0.6, 0.44, 0.58, ch.top);
+  }
+  back(ctx, ch, time, swing);
+  head(ctx, ch, 0, 1.32, time);
+}

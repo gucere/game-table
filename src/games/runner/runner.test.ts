@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as S from './sim';
 import { drawRun } from './draw';
+import { CHARACTERS, characterById, drawCharacter, isUnlocked } from './characters';
 import { dim, mix, nightOf, THEMES, themeById } from './themes';
 
 /** A small seeded random number source */
@@ -229,6 +230,58 @@ describe('Şehir Koşusu', () => {
       expect(n.houses.walls.every((c, i) => lum(c) < lum(th.houses.walls[i]))).toBe(true);
       // The look changes, but nothing that matters for playing
       expect(n.coin).toBe(th.coin);
+    }
+  });
+
+  it('every runner draws in every pose, some free and the rest unlocking in order', () => {
+    let calls = 0;
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get(target, key) {
+        if (key in target) return target[key as string];
+        return () => {
+          calls++;
+        };
+      },
+      set(target, key, value) {
+        target[key as string] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    for (const ch of CHARACTERS)
+      for (const pose of [
+        { swing: 1, tuck: 0, slide: false, time: 0.2, springs: false },
+        { swing: 0, tuck: 0.18, slide: false, time: 1, springs: true },
+        { swing: 0, tuck: 0, slide: true, time: 2, springs: false },
+      ]) {
+        calls = 0;
+        expect(() => drawCharacter(ctx, ch, pose)).not.toThrow();
+        expect(calls).toBeGreaterThan(8);
+      }
+    expect(CHARACTERS.filter((c) => c.unlock === 0).length).toBe(3);
+    const costs = CHARACTERS.map((c) => c.unlock);
+    expect([...costs].sort((a, b) => a - b)).toEqual(costs);
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(CHARACTERS.length);
+    expect(characterById('nope').id).toBe('courier');
+    expect(isUnlocked(characterById('robot'), 999)).toBe(false);
+    expect(isUnlocked(characterById('robot'), 1000)).toBe(true);
+  });
+
+  it('draws the street with any runner and a best-run ribbon ahead', () => {
+    const gradient = { addColorStop: () => {} };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get(target, key) {
+        if (key in target) return target[key as string];
+        return () => (key === 'createLinearGradient' || key === 'createRadialGradient' ? gradient : undefined);
+      },
+      set(target, key, value) {
+        target[key as string] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    for (const ch of CHARACTERS) {
+      const r = S.newRun(seeded(21));
+      for (let i = 0; i < 120; i++) S.step(r, 1 / 30, autopilot(r));
+      expect(() => drawRun(ctx, THEMES[0], r, { character: ch, best: r.z + 30, bestLabel: 'Best' })).not.toThrow();
     }
   });
 });

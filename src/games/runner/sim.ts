@@ -66,6 +66,8 @@ export interface Run {
   springs: number;
   /** Seconds of safety after floating back down */
   grace: number;
+  /** The tool picked up most recently */
+  lastPower: PowerKind | null;
   /** Seconds since the start, for animations */
   time: number;
   /** Where the next row of obstacles goes */
@@ -122,6 +124,7 @@ export function newRun(random: () => number, tools = true): Run {
     fly: 0,
     springs: 0,
     grace: 0,
+    lastPower: null,
     time: 0,
     nextRow: 30,
     nextPower: 220,
@@ -314,6 +317,7 @@ function tick(r: Run, h: number, events: RunEvent[]) {
   for (const p of r.powers) {
     if (p.taken || Math.abs(p.z - r.z) > 0.7 || !near(r, p.lane) || r.y > 3) continue;
     p.taken = true;
+    r.lastPower = p.kind;
     if (p.kind === 'shield') r.shield = 1;
     else if (p.kind === 'balloons') {
       r.fly = TOOL_TIME.balloons;
