@@ -7,7 +7,7 @@ export type WallExtra = 'none' | 'timber' | 'shutters' | 'balcony' | 'bay' | 'ti
 export type TreeKind = 'round' | 'cypress' | 'palm' | 'autumn' | 'orange' | 'cherry' | 'crystal';
 export type LowKind = 'cart' | 'crates' | 'bench' | 'bikes' | 'planter' | 'mosaic' | 'barrier' | 'cones' | 'hydrant' | 'pottery';
 export type HighKind = 'bunting' | 'diamonds' | 'laundry' | 'lanterns' | 'garland' | 'flags';
-export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon' | 'star' | 'mango' | 'strawberry' | 'dango' | 'dumpling' | 'envelope' | 'gem' | 'snowflake' | 'gear';
+export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon' | 'star' | 'mango' | 'strawberry' | 'dango' | 'dumpling' | 'envelope' | 'gem' | 'snowflake' | 'gear' | 'goldcoin';
 
 export interface Theme {
   id: string;
@@ -1272,6 +1272,71 @@ export const THEMES: Theme[] = [
     low: { kind: 'pottery', colors: ['#c92a2a', '#f2c230', '#a01c1c', '#ffe066'] },
     high: { kind: 'lanterns', colors: ['#e03131', '#e03131', '#f2c230', '#e03131'] },
     coin: 'envelope',
+  },
+  {
+    id: 'castle',
+    name: 'Castle Town',
+    icon: '🏰',
+    sky: ['#6f9fd8', '#b3cfea', '#efe9dc'],
+    sun: { x: 0.18, y: 0.4, r: 22, color: '#fff7dc' },
+    haze: '#e2dccd',
+    skyline(ctx, w, base, shift) {
+      hills(ctx, w, base, '#7e9e64', 36, 1.5, 0.2);
+      // The castle on its hill
+      const cx = w * 0.56 + shift * 0.5;
+      const top = base - 50;
+      ctx.fillStyle = '#6f8f58';
+      ctx.beginPath();
+      ctx.moveTo(cx - 130, base);
+      ctx.quadraticCurveTo(cx, top - 30, cx + 130, base);
+      ctx.fill();
+      ctx.fillStyle = '#a8a091';
+      ctx.fillRect(cx - 62, top - 22, 124, 30);
+      for (let x = cx - 62; x < cx + 62; x += 8) ctx.fillRect(x, top - 28, 5, 6);
+      ctx.fillStyle = '#968e7f';
+      ctx.fillRect(cx - 20, top - 62, 40, 50);
+      for (let x = cx - 20; x < cx + 20; x += 8) ctx.fillRect(x, top - 68, 5, 6);
+      for (const [tx, th] of [
+        [-66, 58],
+        [66, 58],
+        [-34, 44],
+        [34, 44],
+      ]) {
+        ctx.fillStyle = '#9d9585';
+        ctx.fillRect(cx + tx - 8, top - th, 16, th + 8);
+        ctx.fillStyle = '#8c3a2e';
+        ctx.beginPath();
+        ctx.moveTo(cx + tx - 11, top - th);
+        ctx.lineTo(cx + tx, top - th - 22);
+        ctx.lineTo(cx + tx + 11, top - th);
+        ctx.fill();
+        ctx.fillStyle = '#5a5246';
+        ctx.fillRect(cx + tx - 2, top - th + 10, 4, 7);
+        ctx.fillStyle = '#4a4a4a';
+        ctx.fillRect(cx + tx - 0.5, top - th - 34, 1, 13);
+        ctx.fillStyle = tx < 0 ? '#c92a2a' : '#1c5fa8';
+        ctx.fillRect(cx + tx + 0.5, top - th - 34, 9, 6);
+      }
+      ctx.fillStyle = '#5a5246';
+      ctx.beginPath();
+      ctx.arc(cx, top + 8, 8, Math.PI, 0);
+      ctx.fillRect(cx - 8, top + 8, 16, 0);
+      ctx.fill();
+      ctx.fillRect(cx - 8, top + 8, 16, 0.5);
+      hills(ctx, w, base, '#5f8148', 16, 2.8, 1.1);
+    },
+    ground: '#b5ab96',
+    curb: '#8f856f',
+    road: ['#8a8070', '#837969'],
+    lane: 'rgba(255,255,255,0.25)',
+    houses: { walls: ['#e8dcc0', '#d9cba8', '#b8b0a0', '#a39a88'], window: '#3a3028', trim: '#4a3322', roof: '#7a3e2c', roofStyle: 'gable', extra: 'timber', height: [3.6, 6] },
+    tree: 'round',
+    lamp: '#2e2a24',
+    vehicle: { body: '#7a5230', stripe: '#c92a2a', roof: '#5e3e22', window: '#2e2418' },
+    stall: { awning: ['#c92a2a', '#e9b949'], body: '#6b4a2c', goods: ['#e9b949', '#c0702c', '#9ccc65'] },
+    low: { kind: 'crates', colors: ['#8a5a32', '#6b4428', '#3b2a1e'] },
+    high: { kind: 'flags', colors: ['#c92a2a', '#e9b949', '#1c5fa8'] },
+    coin: 'goldcoin',
   },
   {
     id: 'moonbase',

@@ -5,8 +5,8 @@
 
 type Ctx = CanvasRenderingContext2D;
 
-type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob' | 'kabuto' | 'hood';
-type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel' | 'swords' | 'katana';
+type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob' | 'kabuto' | 'hood' | 'tricorn' | 'helm' | 'horns' | 'wizard';
+type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel' | 'swords' | 'katana' | 'parrot' | 'shield' | 'roundshield' | 'staff';
 
 export interface Character {
   id: string;
@@ -32,14 +32,18 @@ export const CHARACTERS: Character[] = [
   { id: 'student', name: 'Student', unlock: 0, skin: '#ffdbac', hair: '#8d5524', top: '#845ef7', pants: '#495057', shoes: '#ffffff', head: 'ponytail', headColor: '#e64980', back: 'satchel', backColor: '#a0522d' },
   { id: 'alien', name: 'Alien', unlock: 50, skin: '#69db7c', hair: '#69db7c', top: '#c0c6d0', pants: '#a5adba', shoes: '#5c6370', head: 'alien', headColor: '#69db7c', back: 'none', backColor: '#868e96' },
   { id: 'chef', name: 'Chef', unlock: 100, skin: '#e0ac69', hair: '#2b2b2b', top: '#f8f9fa', pants: '#212529', shoes: '#212529', head: 'chef', headColor: '#ffffff', back: 'apron', backColor: '#dee2e6' },
+  { id: 'pirate', name: 'Pirate', unlock: 180, skin: '#e0ac69', hair: '#2b1d14', top: '#7a1f1f', pants: '#3b2a1e', shoes: '#1c1c1c', head: 'tricorn', headColor: '#1c1c1c', back: 'parrot', backColor: '#2f9e44' },
   { id: 'auntie', name: 'Auntie', unlock: 250, skin: '#f1c27d', hair: '#5a3a28', top: '#9c36b5', pants: '#5a3a28', shoes: '#343a40', head: 'scarf', headColor: '#e8590c', back: 'shopping', backColor: '#2b8a3e', skirt: '#364fc7' },
   { id: 'blob', name: 'Purple alien', unlock: 350, skin: '#9775fa', hair: '#9775fa', top: '#9775fa', pants: '#845ef7', shoes: '#7048e8', head: 'blob', headColor: '#9775fa', back: 'none', backColor: '#7048e8' },
   { id: 'cat', name: 'Street cat', unlock: 450, skin: '#f08c00', hair: '#f08c00', top: '#f59f00', pants: '#f59f00', shoes: '#fff4e6', head: 'cat', headColor: '#f59f00', back: 'tail', backColor: '#e67700' },
   { id: 'ninja', name: 'Ninja', unlock: 550, skin: '#1f2433', hair: '#1f2433', top: '#252b3b', pants: '#1f2433', shoes: '#151925', head: 'hood', headColor: '#252b3b', back: 'katana', backColor: '#1a1a1a' },
+  { id: 'viking', name: 'Viking', unlock: 620, skin: '#f1c27d', hair: '#d9822b', top: '#6b4f2e', pants: '#4a4a3a', shoes: '#5a3a28', head: 'horns', headColor: '#9aa1ab', back: 'roundshield', backColor: '#8a5a32' },
   { id: 'gull', name: 'Seagull', unlock: 700, skin: '#ffffff', hair: '#ffffff', top: '#f8f9fa', pants: '#f76707', shoes: '#f76707', head: 'gull', headColor: '#ffffff', back: 'none', backColor: '#adb5bd' },
   { id: 'samurai', name: 'Samurai', unlock: 850, skin: '#e0ac69', hair: '#1c1c1c', top: '#9b1d20', pants: '#2b2b2b', shoes: '#5a3a28', head: 'kabuto', headColor: '#2b2b2b', back: 'swords', backColor: '#1c1c1c', skirt: '#3b3b4f' },
   { id: 'robot', name: 'Robot', unlock: 1000, skin: '#adb5bd', hair: '#868e96', top: '#adb5bd', pants: '#868e96', shoes: '#495057', head: 'robot', headColor: '#ced4da', back: 'panel', backColor: '#495057' },
+  { id: 'knight', name: 'Knight', unlock: 1250, skin: '#adb5bd', hair: '#adb5bd', top: '#ced4da', pants: '#adb5bd', shoes: '#868e96', head: 'helm', headColor: '#ced4da', back: 'shield', backColor: '#1c5fa8' },
   { id: 'astronaut', name: 'Astronaut', unlock: 1500, skin: '#ffffff', hair: '#ffffff', top: '#f1f3f5', pants: '#e9ecef', shoes: '#868e96', head: 'helmet', headColor: '#ffffff', back: 'lifepack', backColor: '#dee2e6' },
+  { id: 'wizard', name: 'Wizard', unlock: 2000, skin: '#f1c27d', hair: '#f1f3f5', top: '#4c3a9e', pants: '#3b2d7a', shoes: '#3b2a1e', head: 'wizard', headColor: '#3b5bdb', back: 'staff', backColor: '#8a5a32', skirt: '#4c3a9e' },
 ];
 
 export const characterById = (id: string | undefined) => CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
@@ -225,6 +229,92 @@ function head(ctx: Ctx, ch: Character, x: number, y: number, t: number) {
       ctx.stroke();
       break;
     }
+    case 'tricorn': {
+      // Long hair, a red bandana knot and a three-cornered hat with gold trim
+      const flap = Math.sin(t * 12) * 0.04;
+      ellipse(ctx, x, y - 0.08, 0.15, 0.17, ch.hair);
+      ctx.strokeStyle = '#c92a2a';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.05, y);
+      ctx.lineTo(x + 0.16, y - 0.12 + flap);
+      ctx.moveTo(x + 0.05, y);
+      ctx.lineTo(x + 0.2, y - 0.04 - flap);
+      ctx.stroke();
+      circle(ctx, x, y + 0.02, 0.16, ch.hair);
+      tri(ctx, [x - 0.3, y + 0.1, x + 0.3, y + 0.1, x + 0.14, y + 0.2, x - 0.14, y + 0.2], ch.headColor);
+      ellipse(ctx, x, y + 0.2, 0.15, 0.12, ch.headColor);
+      ctx.strokeStyle = '#e9b949';
+      ctx.lineWidth = 0.025;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.3, y + 0.1);
+      ctx.lineTo(x + 0.3, y + 0.1);
+      ctx.stroke();
+      break;
+    }
+    case 'helm': {
+      // A flat-topped steel helm with a red plume that sways
+      const sway = Math.sin(t * 8) * 0.05;
+      ctx.fillStyle = '#e03131';
+      ctx.beginPath();
+      ctx.moveTo(x - 0.02, y + 0.2);
+      ctx.quadraticCurveTo(x + 0.05 + sway, y + 0.42, x - 0.18 + sway, y + 0.38);
+      ctx.quadraticCurveTo(x - 0.06, y + 0.3, x + 0.02, y + 0.2);
+      ctx.fill();
+      rect(ctx, x - 0.16, y - 0.16, 0.32, 0.36, ch.headColor);
+      rect(ctx, x - 0.16, y + 0.16, 0.32, 0.05, '#868e96');
+      rect(ctx, x - 0.012, y - 0.16, 0.024, 0.32, '#868e96');
+      for (let i = 0; i < 3; i++) circle(ctx, x - 0.11 + i * 0.11, y - 0.1, 0.015, '#495057');
+      break;
+    }
+    case 'horns':
+      // Braided beard sticking out at the sides, a round helmet with horns
+      ellipse(ctx, x - 0.15, y - 0.18, 0.05, 0.13, ch.hair, 0.2);
+      ellipse(ctx, x + 0.15, y - 0.18, 0.05, 0.13, ch.hair, -0.2);
+      circle(ctx, x, y, 0.16, ch.hair);
+      ctx.fillStyle = '#f1f3f5';
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * 0.13, y + 0.08);
+        ctx.quadraticCurveTo(x + sx * 0.34, y + 0.12, x + sx * 0.3, y + 0.34);
+        ctx.quadraticCurveTo(x + sx * 0.24, y + 0.18, x + sx * 0.1, y + 0.16);
+        ctx.fill();
+      }
+      ctx.fillStyle = ch.headColor;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.04, 0.17, 0, Math.PI);
+      ctx.fill();
+      rect(ctx, x - 0.17, y + 0.02, 0.34, 0.04, '#6c737d');
+      rect(ctx, x - 0.015, y + 0.04, 0.03, 0.17, '#6c737d');
+      break;
+    case 'wizard': {
+      // Long white hair under a tall pointed hat with stars; the tip flops as you run
+      const flop = Math.sin(t * 7) * 0.06;
+      ellipse(ctx, x, y - 0.12, 0.17, 0.2, ch.hair);
+      circle(ctx, x, y, 0.16, ch.hair);
+      ellipse(ctx, x, y + 0.08, 0.27, 0.06, ch.headColor);
+      ctx.fillStyle = ch.headColor;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.15, y + 0.09);
+      ctx.quadraticCurveTo(x - 0.05, y + 0.4, x + 0.12 + flop, y + 0.56);
+      ctx.quadraticCurveTo(x + 0.06, y + 0.35, x + 0.15, y + 0.09);
+      ctx.fill();
+      ctx.fillStyle = '#ffe066';
+      for (const [dx, dy] of [
+        [-0.06, 0.18],
+        [0.05, 0.27],
+        [-0.01, 0.38],
+      ]) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+          const rr = i % 2 ? 0.012 : 0.03;
+          ctx.lineTo(x + dx + Math.cos(a) * rr, y + dy + Math.sin(a) * rr);
+        }
+        ctx.fill();
+      }
+      break;
+    }
     case 'robot':
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.28, ch.headColor);
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.05, '#868e96');
@@ -328,6 +418,79 @@ function back(ctx: Ctx, ch: Character, t: number, swing: number) {
       rect(ctx, -0.4, 0.04, 0.45, 0.045, c);
       ctx.restore();
       break;
+    case 'parrot': {
+      // A cutlass at the belt and a green parrot riding on the right shoulder
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#3b2a1e');
+      rect(ctx, -0.04, 0.61, 0.08, 0.07, '#e9b949');
+      ctx.save();
+      ctx.translate(-0.2, 0.62);
+      ctx.rotate(0.5);
+      rect(ctx, -0.015, -0.42, 0.04, 0.42, '#ced4da');
+      rect(ctx, -0.06, 0, 0.13, 0.03, '#e9b949');
+      ctx.restore();
+      const bob = Math.abs(Math.sin(t * 7)) * 0.03;
+      ellipse(ctx, 0.25, 1.24 + bob, 0.08, 0.12, c);
+      tri(ctx, [0.2, 1.16 + bob, 0.3, 1.16 + bob, 0.27, 0.98 + bob, 0.23, 0.98 + bob], '#1c7ed6');
+      ellipse(ctx, 0.27, 1.37 + bob, 0.06, 0.06, '#e03131');
+      tri(ctx, [0.31, 1.38 + bob, 0.38, 1.35 + bob, 0.32, 1.33 + bob], '#ffd43b');
+      break;
+    }
+    case 'shield':
+      // A pointed shield on the back with a gold chevron
+      tri(ctx, [-0.19, 1.08, 0.19, 1.08, 0.19, 0.84, 0, 0.6, -0.19, 0.84], c);
+      ctx.strokeStyle = '#e9b949';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(-0.15, 0.82);
+      ctx.lineTo(0, 0.98);
+      ctx.lineTo(0.15, 0.82);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-0.19, 1.08);
+      ctx.lineTo(0.19, 1.08);
+      ctx.lineTo(0.19, 0.84);
+      ctx.lineTo(0, 0.6);
+      ctx.lineTo(-0.19, 0.84);
+      ctx.closePath();
+      ctx.strokeStyle = '#dee2e6';
+      ctx.stroke();
+      break;
+    case 'roundshield':
+      // A round wooden shield with a metal rim and boss
+      circle(ctx, 0, 0.88, 0.23, '#9aa1ab');
+      circle(ctx, 0, 0.88, 0.2, c);
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 0.02;
+      ctx.beginPath();
+      for (const dx of [-0.1, 0, 0.1]) {
+        ctx.moveTo(dx, 0.7);
+        ctx.lineTo(dx, 1.06);
+      }
+      ctx.stroke();
+      circle(ctx, 0, 0.88, 0.06, '#ced4da');
+      break;
+    case 'staff': {
+      // A wooden staff with a glowing orb, and a few sparkles drifting off it
+      ctx.save();
+      ctx.translate(0.28, 0.72 - swing * 0.08);
+      ctx.rotate(-0.15);
+      rect(ctx, -0.025, -0.65, 0.05, 1.25, c);
+      ctx.fillStyle = 'rgba(132,200,255,0.3)';
+      ctx.beginPath();
+      ctx.arc(0, 0.66, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      circle(ctx, 0, 0.66, 0.07, '#a5d8ff');
+      circle(ctx, -0.02, 0.68, 0.025, '#ffffff');
+      ctx.fillStyle = '#ffe066';
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 1.5 + i / 3) % 1;
+        ctx.globalAlpha = 1 - k;
+        ctx.fillRect(-0.1 + Math.sin(i * 2.1 + t * 3) * 0.08, 0.7 - k * 0.5, 0.03, 0.03);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      break;
+    }
     case 'tail': {
       const s = Math.sin(t * 6) * 0.12;
       ctx.strokeStyle = c;
@@ -422,6 +585,24 @@ export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
     rect(ctx, -0.24, 0.6, 0.48, 0.06, '#868e96');
   } else {
     rect(ctx, -0.22, 0.6, 0.44, 0.58, ch.top);
+    if (ch.head === 'helm') {
+      // Shoulder plates and a belt on the armour
+      ellipse(ctx, -0.22, 1.12, 0.1, 0.07, '#adb5bd');
+      ellipse(ctx, 0.22, 1.12, 0.1, 0.07, '#adb5bd');
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#5a3a28');
+    } else if (ch.head === 'horns') {
+      // A fur collar
+      for (let i = 0; i < 6; i++) circle(ctx, -0.2 + i * 0.08, 1.16, 0.06, '#d8c3a0');
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#3b2a1e');
+    } else if (ch.head === 'tricorn') {
+      // Coat tails flapping behind
+      const f = Math.sin(time * 14) * 0.03;
+      tri(ctx, [-0.22, 0.62, -0.02, 0.62, -0.04, 0.36 + f, -0.24, 0.4 - f], ch.top);
+      tri(ctx, [0.02, 0.62, 0.22, 0.62, 0.24, 0.4 + f, 0.04, 0.36 - f], ch.top);
+    } else if (ch.head === 'wizard') {
+      // A rope belt
+      rect(ctx, -0.22, 0.66, 0.44, 0.035, '#e9b949');
+    }
   }
   back(ctx, ch, time, swing);
   head(ctx, ch, 0, 1.32, time);
