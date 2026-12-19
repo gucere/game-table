@@ -2,12 +2,12 @@
 
 type Ctx = CanvasRenderingContext2D;
 
-export type RoofStyle = 'flat' | 'gable' | 'step' | 'hip' | 'mansard';
-export type WallExtra = 'none' | 'timber' | 'shutters' | 'balcony' | 'bay' | 'tiles' | 'signs' | 'fire';
+export type RoofStyle = 'flat' | 'gable' | 'step' | 'hip' | 'mansard' | 'pagoda';
+export type WallExtra = 'none' | 'timber' | 'shutters' | 'balcony' | 'bay' | 'tiles' | 'signs' | 'fire' | 'eaves' | 'lanterns';
 export type TreeKind = 'round' | 'cypress' | 'palm' | 'autumn' | 'orange' | 'cherry' | 'crystal';
 export type LowKind = 'cart' | 'crates' | 'bench' | 'bikes' | 'planter' | 'mosaic' | 'barrier' | 'cones' | 'hydrant' | 'pottery';
 export type HighKind = 'bunting' | 'diamonds' | 'laundry' | 'lanterns' | 'garland' | 'flags';
-export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon' | 'star';
+export type CoinKind = 'simit' | 'leaf' | 'pretzel' | 'book' | 'pizza' | 'orange' | 'tile' | 'croissant' | 'teacup' | 'tulip' | 'onigiri' | 'apple' | 'balloon' | 'star' | 'mango' | 'strawberry' | 'dango' | 'dumpling' | 'envelope' | 'gem' | 'snowflake' | 'gear';
 
 export interface Theme {
   id: string;
@@ -34,6 +34,12 @@ export interface Theme {
   night?: boolean;
   /** Out in space: always dark, with planets in the sky */
   space?: boolean;
+  /** Which planets and moons fill a space sky */
+  spaceSky?: 'moon' | 'mars' | 'ice' | 'station';
+  /** Colours of the crystals that stand in for trees */
+  crystal?: string[];
+  /** Drawn over the sky and skyline, never darkened at night (fireworks) */
+  skyExtra?: (ctx: Ctx, w: number, horizon: number) => void;
 }
 
 // --- Skyline pieces, drawn flat against the sky at the horizon ---
@@ -270,6 +276,178 @@ function glassDome(ctx: Ctx, x: number, base: number, r: number) {
   ctx.fillRect(x - r - 2, base - 4, r * 2 + 4, 4);
   ctx.fillStyle = '#8ff3ff';
   for (let i = 0; i < 4; i++) ctx.fillRect(x - r * 0.7 + (i * r * 1.4) / 3, base - 3, 2, 2);
+}
+
+function pagoda(ctx: Ctx, x: number, base: number, s: number, wall: string, roof: string) {
+  let y = base;
+  for (let i = 0; i < 5; i++) {
+    const w = (34 - i * 5) * s;
+    const th = 9 * s;
+    ctx.fillStyle = wall;
+    ctx.fillRect(x - w * 0.3, y - th, w * 0.6, th);
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 - 4 * s, y - th - 1 * s);
+    ctx.lineTo(x - w / 2 + 3 * s, y - th + 2 * s);
+    ctx.lineTo(x - w * 0.25, y - th - 3 * s);
+    ctx.lineTo(x + w * 0.25, y - th - 3 * s);
+    ctx.lineTo(x + w / 2 - 3 * s, y - th + 2 * s);
+    ctx.lineTo(x + w / 2 + 4 * s, y - th - 1 * s);
+    ctx.lineTo(x + w / 2 - 2 * s, y - th + 3.5 * s);
+    ctx.lineTo(x - w / 2 + 2 * s, y - th + 3.5 * s);
+    ctx.closePath();
+    ctx.fill();
+    y -= th + 1.5 * s;
+  }
+  ctx.fillRect(x - 0.8 * s, y - 12 * s, 1.6 * s, 12 * s);
+}
+
+function torii(ctx: Ctx, x: number, base: number, s: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 12 * s, base - 30 * s, 3 * s, 30 * s);
+  ctx.fillRect(x + 9 * s, base - 30 * s, 3 * s, 30 * s);
+  ctx.fillRect(x - 15 * s, base - 25 * s, 30 * s, 2.5 * s);
+  ctx.beginPath();
+  ctx.moveTo(x - 20 * s, base - 34 * s);
+  ctx.quadraticCurveTo(x, base - 30 * s, x + 20 * s, base - 34 * s);
+  ctx.lineTo(x + 18 * s, base - 30 * s);
+  ctx.quadraticCurveTo(x, base - 27 * s, x - 18 * s, base - 30 * s);
+  ctx.fill();
+}
+
+/** Tall rounded limestone peaks */
+function karst(ctx: Ctx, x: number, base: number, w: number, h: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, base);
+  ctx.bezierCurveTo(x - w * 0.45, base - h * 0.8, x - w * 0.3, base - h, x, base - h);
+  ctx.bezierCurveTo(x + w * 0.3, base - h, x + w * 0.45, base - h * 0.8, x + w / 2, base);
+  ctx.fill();
+}
+
+/** A long wall with battlements and towers winding over the hills */
+function greatWall(ctx: Ctx, w: number, base: number, color: string) {
+  const y = (x: number) => base - 26 - 14 * Math.sin((x / w) * Math.PI * 3 + 0.4);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let x = -10; x <= w + 10; x += 6) ctx.lineTo(x, y(x));
+  ctx.stroke();
+  ctx.fillStyle = color;
+  for (let x = 0; x <= w; x += 7) ctx.fillRect(x, y(x) - 5, 3, 3);
+  for (let x = 40; x <= w; x += 130) ctx.fillRect(x - 5, y(x) - 12, 10, 12);
+}
+
+/** Rounded granite peaks rising straight out of the sea */
+function seaPeak(ctx: Ctx, x: number, base: number, w: number, h: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, base);
+  ctx.bezierCurveTo(x - w * 0.5, base - h * 0.7, x - w * 0.25, base - h, x + w * 0.05, base - h);
+  ctx.bezierCurveTo(x + w * 0.35, base - h, x + w * 0.5, base - h * 0.6, x + w / 2, base);
+  ctx.fill();
+}
+
+/** Brightly painted little houses stacked up a hillside */
+function hillHouses(ctx: Ctx, w: number, base: number) {
+  const x0 = w * 0.55;
+  const top = 72;
+  ctx.fillStyle = '#4f7d45';
+  ctx.beginPath();
+  ctx.moveTo(x0, base);
+  ctx.lineTo(w + 20, base - top);
+  ctx.lineTo(w + 20, base);
+  ctx.fill();
+  const colors = ['#f4a261', '#e76f51', '#2a9d8f', '#e9c46a', '#8ecae6', '#f7d1e3', '#ffffff', '#c77dff'];
+  let n = 0;
+  for (let row = 0; row < 7; row++) {
+    const y = base - 6 - row * 9;
+    const from = x0 + ((base - y) / top) * (w - x0) + 6;
+    for (let x = from; x < w + 10; x += 9) {
+      ctx.fillStyle = colors[(n++ * 5 + row) % colors.length];
+      ctx.fillRect(x, y - 7, 8, 7);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(x + 2, y - 5, 2, 2);
+    }
+  }
+}
+
+function sheep(ctx: Ctx, x: number, y: number) {
+  ctx.fillStyle = '#f8f9fa';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 4, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#343a40';
+  ctx.fillRect(x + 3, y - 2, 2.2, 2.2);
+}
+
+/** A burst of fireworks */
+function firework(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.moveTo(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3);
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.2;
+    ctx.fillRect(x + Math.cos(a) * r * 1.15 - 1, y + Math.sin(a) * r * 1.15 - 1, 2, 2);
+  }
+  ctx.globalAlpha = 0.25;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/** A flat-topped rock */
+function mesa(ctx: Ctx, x: number, base: number, w: number, h: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, base);
+  ctx.lineTo(x - w * 0.32, base - h);
+  ctx.lineTo(x + w * 0.3, base - h);
+  ctx.lineTo(x + w / 2, base);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.fillRect(x - w * 0.3, base - h * 0.55, w * 0.6, 2);
+}
+
+function iceSpike(ctx: Ctx, x: number, base: number, w: number, h: number) {
+  ctx.fillStyle = '#e7f5ff';
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, base);
+  ctx.lineTo(x + w * 0.1, base - h);
+  ctx.lineTo(x + w / 2, base);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(116,169,207,0.6)';
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.1, base - h);
+  ctx.lineTo(x + w / 2, base);
+  ctx.lineTo(x + w * 0.15, base);
+  ctx.fill();
+}
+
+/** Solar panels on a long arm */
+function solarArray(ctx: Ctx, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = '#1e3a6e';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#5b7fb8';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let i = 1; i < 6; i++) {
+    ctx.moveTo(x + (w * i) / 6, y);
+    ctx.lineTo(x + (w * i) / 6, y + h);
+  }
+  ctx.moveTo(x, y + h / 2);
+  ctx.lineTo(x + w, y + h / 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#adb5bd';
+  ctx.strokeRect(x, y, w, h);
 }
 
 function skyBalloon(ctx: Ctx, x: number, y: number, r: number, colors: string[]) {
@@ -908,6 +1086,194 @@ export const THEMES: Theme[] = [
     coin: 'balloon',
   },
   {
+    id: 'brazil',
+    name: 'Brazil',
+    icon: '🦜',
+    sky: ['#3a9be0', '#8fd3f4', '#e6f7ff'],
+    sun: { x: 0.82, y: 0.35, r: 24, color: '#fff6cf' },
+    haze: '#cfeaf5',
+    skyline(ctx, w, base, shift) {
+      water(ctx, w, base, '#2b8cbe', 12);
+      seaPeak(ctx, w * 0.12 + shift * 0.3, base - 6, 80, 70, '#5f7f5a');
+      seaPeak(ctx, w * 0.32 + shift * 0.3, base - 6, 90, 128, '#4f6e4c');
+      ctx.fillStyle = 'rgba(120,120,110,0.45)';
+      ctx.fillRect(w * 0.29 + shift * 0.3, base - 120, 14, 60);
+      // A cable car between the peaks
+      ctx.strokeStyle = '#333333';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.12 + shift * 0.3, base - 74);
+      ctx.lineTo(w * 0.33 + shift * 0.3, base - 132);
+      ctx.stroke();
+      ctx.fillStyle = '#e63946';
+      ctx.fillRect(w * 0.22 + shift * 0.3 - 4, base - 104, 8, 7);
+      hillHouses(ctx, w, base);
+      for (const px of [0.48, 0.52]) {
+        ctx.fillStyle = '#3d6b45';
+        ctx.fillRect(w * px + shift * 0.6, base - 34, 2, 30);
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.ellipse(w * px + shift * 0.6 + Math.cos(i * 1.3) * 8, base - 34 + Math.sin(i * 1.3) * 2, 9, 2.5, i * 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    },
+    ground: '#e8d5a8',
+    curb: '#c9b48a',
+    road: ['#5a5d63', '#54575d'],
+    lane: 'rgba(255,255,255,0.6)',
+    houses: { walls: ['#f4a261', '#2a9d8f', '#e9c46a', '#e76f51', '#8ecae6', '#f7d1e3'], window: '#2b3a42', trim: '#ffffff', roof: '#c8553d', roofStyle: 'flat', extra: 'shutters', height: [3.5, 6.5] },
+    tree: 'palm',
+    lamp: '#2f3b45',
+    vehicle: { body: '#f2c230', stripe: '#2f6b3a', roof: '#d9a91c', window: '#26303a' },
+    stall: { awning: ['#2f9e44', '#ffd43b'], body: '#8a5a3b', goods: ['#f08c00', '#e03131', '#fcc419'] },
+    low: { kind: 'planter', colors: ['#c8553d', '#2f9e44', '#8a5a3b'] },
+    high: { kind: 'bunting', colors: ['#2f9e44', '#ffd43b', '#1c7ed6', '#ffffff'] },
+    coin: 'mango',
+  },
+  {
+    id: 'england',
+    name: 'England',
+    icon: '🐑',
+    sky: ['#7fa7d6', '#b9d1ea', '#e8eef5'],
+    sun: { x: 0.3, y: 0.5, r: 20, color: '#fffbe6' },
+    haze: '#dbe4ec',
+    skyline(ctx, w, base, shift) {
+      hills(ctx, w, base, '#8db876', 48, 1.3, 0.6);
+      ctx.strokeStyle = 'rgba(90,80,60,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        ctx.moveTo(i * 110 - 20, base - 18 - (i % 2) * 10);
+        ctx.lineTo(i * 110 + 70, base - 26 + (i % 2) * 6);
+      }
+      ctx.stroke();
+      for (let i = 0; i < 9; i++) sheep(ctx, ((i * 53 + 20) % w) + shift * 0.3, base - 12 - ((i * 7) % 20));
+      hills(ctx, w, base, '#6a9c58', 22, 2.4, 0.2);
+      // The village church with its spire
+      const cx = w * 0.62 + shift * 0.6;
+      ctx.fillStyle = '#b9a77e';
+      ctx.fillRect(cx - 22, base - 26, 30, 26);
+      ctx.fillRect(cx + 8, base - 40, 12, 40);
+      ctx.fillStyle = '#7a7466';
+      spire(ctx, cx + 14, base - 40, 12, 34);
+      ctx.beginPath();
+      ctx.moveTo(cx - 24, base - 26);
+      ctx.lineTo(cx - 7, base - 36);
+      ctx.lineTo(cx + 10, base - 26);
+      ctx.fill();
+    },
+    ground: '#a8a89a',
+    curb: '#7e7e72',
+    road: ['#5b5d61', '#55575b'],
+    lane: 'rgba(255,255,255,0.55)',
+    houses: { walls: ['#d8c08a', '#cdb37a', '#e3d2a6', '#bfa577'], window: '#2f3a44', trim: '#f2efe6', roof: '#5a5f66', roofStyle: 'gable', extra: 'bay', height: [3.8, 5.6] },
+    tree: 'round',
+    lamp: '#1f2a24',
+    vehicle: { body: '#2b6e44', stripe: '#f2efe6', roof: '#24603a', window: '#26303a' },
+    stall: { awning: ['#2b6e44', '#f2efe6'], body: '#7a5a3a', goods: ['#d6336c', '#f8f9fa', '#e9c46a'] },
+    low: { kind: 'bench', colors: ['#2b6e44', '#5a3a28', '#333333'] },
+    high: { kind: 'bunting', colors: ['#c92a2a', '#ffffff', '#1c3f94'] },
+    coin: 'strawberry',
+  },
+  {
+    id: 'japan',
+    name: 'Japan',
+    icon: '⛩️',
+    sky: ['#8ec5e8', '#cfe6f2', '#f7efe2'],
+    sun: { x: 0.75, y: 0.45, r: 22, color: '#fff4dc' },
+    haze: '#efe4d6',
+    skyline(ctx, w, base, shift) {
+      hills(ctx, w, base, '#8aa67c', 50, 1.4, 1.1);
+      hills(ctx, w, base, '#6b8c60', 28, 2.6, 0.4);
+      pagoda(ctx, w * 0.3 + shift * 0.6, base, 1.25, '#8c2f2f', '#34363d');
+      torii(ctx, w * 0.66 + shift * 0.6, base, 1.2, '#d9381e');
+    },
+    ground: '#c9bfae',
+    curb: '#9e9384',
+    road: ['#8f8574', '#887e6e'],
+    lane: 'rgba(255,255,255,0.3)',
+    houses: { walls: ['#6b4a32', '#7a5638', '#5e412c', '#d9ccb4'], window: '#e8dcc4', trim: '#3b2a1e', roof: '#3d4048', roofStyle: 'pagoda', extra: 'eaves', height: [3.2, 5] },
+    tree: 'autumn',
+    lamp: '#3b2a1e',
+    vehicle: { body: '#2f4a3a', stripe: '#c92a2a', roof: '#263b2f', window: '#26303a' },
+    stall: { awning: ['#c92a2a', '#f8f1e4'], body: '#6b4a32', goods: ['#f6c6d0', '#9ccc65', '#f8f1e4'] },
+    low: { kind: 'pottery', colors: ['#5c4033', '#8c6a4f', '#2f4a3a', '#e8dcc4'] },
+    high: { kind: 'lanterns', colors: ['#e8dcc4', '#c92a2a', '#e8dcc4', '#f2c230'] },
+    coin: 'dango',
+  },
+  {
+    id: 'china',
+    name: 'China',
+    icon: '🐼',
+    sky: ['#9fc3d9', '#d4e4ea', '#f2efe4'],
+    sun: { x: 0.22, y: 0.45, r: 22, color: '#fff6dc' },
+    haze: '#e6e4d8',
+    skyline(ctx, w, base, shift) {
+      for (let i = 0; i < 7; i++) karst(ctx, ((i * 79 + 10) % (w + 40)) - 20 + shift * 0.2, base, 60, 70 + (i % 3) * 30, '#93ab9c');
+      for (let i = 0; i < 6; i++) karst(ctx, ((i * 97 + 50) % (w + 40)) - 20 + shift * 0.35, base, 50, 46 + (i % 2) * 22, '#6f8f7d');
+      hills(ctx, w, base, '#5f7d63', 34, 1.8, 0.9);
+      greatWall(ctx, w, base, '#b3a587');
+      pagoda(ctx, w * 0.8 + shift * 0.6, base, 1.1, '#a8322d', '#2f3a3f');
+    },
+    ground: '#b8ab96',
+    curb: '#8f826e',
+    road: ['#6b6660', '#65605a'],
+    lane: 'rgba(255,215,0,0.45)',
+    houses: { walls: ['#a8322d', '#8f2a26', '#d8c6a2', '#b33a30'], window: '#3a2a20', trim: '#e9b949', roof: '#2f3a3f', roofStyle: 'pagoda', extra: 'eaves', height: [3.2, 5.6] },
+    tree: 'round',
+    lamp: '#3a2a20',
+    vehicle: { body: '#c92a2a', stripe: '#e9b949', roof: '#a51e1e', window: '#26303a' },
+    stall: { awning: ['#c92a2a', '#e9b949'], body: '#6b3a24', goods: ['#f8f1e4', '#e9b949', '#c92a2a'] },
+    low: { kind: 'crates', colors: ['#8c5a3a', '#6b4428', '#c92a2a'] },
+    high: { kind: 'lanterns', colors: ['#c92a2a', '#e9b949', '#c92a2a', '#c92a2a'] },
+    coin: 'dumpling',
+  },
+  {
+    id: 'newyear',
+    name: 'Chinese New Year',
+    icon: '🧧',
+    sky: ['#2b1d4f', '#a33b5c', '#f39c6b'],
+    sun: { x: 0.85, y: 0.82, r: 18, color: '#ffd8a8' },
+    haze: '#d9846a',
+    skyline(ctx, w, base, shift) {
+      ctx.fillStyle = '#5a3350';
+      towers(ctx, -10 + shift * 0.4, base, [
+        [22, 50],
+        [18, 74],
+        [26, 40],
+        [14, 92],
+        [24, 58],
+      ]);
+      towers(ctx, w * 0.62 + shift * 0.4, base, [
+        [20, 66],
+        [26, 44],
+        [16, 84],
+        [28, 52],
+        [22, 70],
+      ]);
+      pagoda(ctx, w * 0.45 + shift * 0.6, base, 1.3, '#7a2234', '#3a1f2e');
+    },
+    skyExtra(ctx, w, horizon) {
+      firework(ctx, w * 0.18, horizon * 0.3, 26, '#ffd43b');
+      firework(ctx, w * 0.42, horizon * 0.16, 20, '#ff6b6b');
+      firework(ctx, w * 0.7, horizon * 0.28, 30, '#ffa8a8');
+      firework(ctx, w * 0.88, horizon * 0.12, 16, '#8ce99a');
+    },
+    ground: '#9c8a7a',
+    curb: '#7a685a',
+    road: ['#5a4a48', '#544442'],
+    lane: 'rgba(255,215,0,0.6)',
+    houses: { walls: ['#b32020', '#a01c1c', '#c62828', '#e0c080'], window: '#3a1a14', trim: '#f2c230', roof: '#2a2228', roofStyle: 'pagoda', extra: 'lanterns', height: [3.4, 6] },
+    tree: 'cherry',
+    lamp: '#3a1a14',
+    vehicle: { body: '#f2c230', stripe: '#c92a2a', roof: '#d9a91c', window: '#26303a' },
+    stall: { awning: ['#c92a2a', '#f2c230'], body: '#7a2a1a', goods: ['#f2c230', '#ff922b', '#c92a2a'] },
+    low: { kind: 'pottery', colors: ['#c92a2a', '#f2c230', '#a01c1c', '#ffe066'] },
+    high: { kind: 'lanterns', colors: ['#e03131', '#e03131', '#f2c230', '#e03131'] },
+    coin: 'envelope',
+  },
+  {
     id: 'moonbase',
     name: 'Moon Base',
     icon: '🚀',
@@ -954,6 +1320,133 @@ export const THEMES: Theme[] = [
     low: { kind: 'crates', colors: ['#dee2e6', '#adb5bd', '#e8590c'] },
     high: { kind: 'lanterns', colors: ['#8ff3ff', '#b197fc', '#69db7c'] },
     coin: 'star',
+    spaceSky: 'moon',
+  },
+  {
+    id: 'mars',
+    name: 'Mars',
+    icon: '🔴',
+    space: true,
+    night: true,
+    spaceSky: 'mars',
+    sky: ['#2a1a1e', '#7a3f2c', '#d9905a'],
+    sun: { x: 0.3, y: 0.62, r: 9, color: '#e8f0ff' },
+    haze: '#c47a4a',
+    skyline(ctx, w, base, shift) {
+      hills(ctx, w, base, '#9c4228', 40, 1.5, 0.3);
+      mesa(ctx, w * 0.15 + shift * 0.3, base, 90, 46, '#83361f');
+      mesa(ctx, w * 0.78 + shift * 0.3, base, 70, 34, '#8f3c22');
+      hills(ctx, w, base, '#bf5d38', 18, 2.6, 1.2);
+      glassDome(ctx, w * 0.38 + shift * 0.6, base, 22);
+      glassDome(ctx, w * 0.5 + shift * 0.6, base, 13);
+      ctx.fillStyle = '#c3c8d2';
+      ctx.fillRect(w * 0.6 + shift * 0.6, base - 40, 2, 40);
+      solarArray(ctx, w * 0.63 + shift * 0.6, base - 16, 28, 10);
+    },
+    ground: '#b35c3a',
+    curb: '#8a4228',
+    road: ['#5a3226', '#532e22'],
+    lane: 'rgba(255,190,120,0.7)',
+    houses: { walls: ['#e9ecef', '#d0d4da', '#c8b8a8', '#dee2e6'], window: '#1b2433', trim: '#868e96', roof: '#adb5bd', roofStyle: 'flat', extra: 'none', height: [2.4, 3.8] },
+    tree: 'crystal',
+    crystal: ['#ff8787', '#ffa94d', '#e8590c'],
+    lamp: '#5c6370',
+    vehicle: { body: '#f8f9fa', stripe: '#1c7ed6', roof: '#ced4da', window: '#8ff3ff' },
+    stall: { awning: ['#e8590c', '#f8f9fa'], body: '#adb5bd', goods: ['#69db7c', '#ff8787', '#ffd43b'] },
+    low: { kind: 'crates', colors: ['#f8f9fa', '#ced4da', '#1c7ed6'] },
+    high: { kind: 'lanterns', colors: ['#ffa94d', '#8ff3ff', '#ff8787'] },
+    coin: 'gem',
+  },
+  {
+    id: 'icemoon',
+    name: 'Ice Moon',
+    icon: '❄️',
+    space: true,
+    night: true,
+    spaceSky: 'ice',
+    sky: ['#02030c', '#0a1430', '#1c3050'],
+    sun: { x: 0.66, y: 0.5, r: 84, color: '#e0b070' },
+    haze: '#4a6a8a',
+    skyline(ctx, w, base, shift) {
+      hills(ctx, w, base, '#9fc0d8', 30, 1.2, 0.5);
+      for (let i = 0; i < 8; i++) iceSpike(ctx, ((i * 71 + 25) % w) + shift * 0.4, base, 14 + (i % 3) * 6, 26 + (i % 4) * 14);
+      hills(ctx, w, base, '#c5dcef', 14, 2.4, 0.1);
+      ctx.strokeStyle = 'rgba(70,120,170,0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, base - 4);
+      ctx.lineTo(w * 0.3, base - 8);
+      ctx.lineTo(w * 0.45, base - 3);
+      ctx.moveTo(w * 0.6, base - 6);
+      ctx.lineTo(w, base - 9);
+      ctx.stroke();
+      glassDome(ctx, w * 0.28 + shift * 0.6, base, 18);
+    },
+    ground: '#cfe3ef',
+    curb: '#9dbad0',
+    road: ['#5a7088', '#536a82'],
+    lane: 'rgba(255,255,255,0.7)',
+    houses: { walls: ['#e7f5ff', '#d0ebff', '#c5dcef', '#f1f8fd'], window: '#16324f', trim: '#74a9cf', roof: '#a5c8e4', roofStyle: 'flat', extra: 'none', height: [2.4, 3.8] },
+    tree: 'crystal',
+    crystal: ['#d0ebff', '#a5d8ff', '#e7f5ff'],
+    lamp: '#5c7a94',
+    vehicle: { body: '#f1f8fd', stripe: '#1971c2', roof: '#a5c8e4', window: '#8ff3ff' },
+    stall: { awning: ['#1971c2', '#e7f5ff'], body: '#a5c8e4', goods: ['#8ff3ff', '#ffffff', '#b197fc'] },
+    low: { kind: 'crates', colors: ['#e7f5ff', '#a5c8e4', '#1971c2'] },
+    high: { kind: 'lanterns', colors: ['#8ff3ff', '#ffffff', '#b197fc'] },
+    coin: 'snowflake',
+  },
+  {
+    id: 'station',
+    name: 'Space Station',
+    icon: '🛰️',
+    space: true,
+    night: true,
+    spaceSky: 'station',
+    sky: ['#02020a', '#060818', '#0b1030'],
+    sun: { x: 0.15, y: 0.2, r: 6, color: '#ffffff' },
+    haze: '#1c2a4a',
+    skyline(ctx, w, base, shift) {
+      // Modules, a long truss and solar wings
+      ctx.fillStyle = '#8a929e';
+      ctx.fillRect(-10, base - 14, w + 20, 5);
+      ctx.strokeStyle = '#6b7380';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = -10; x < w + 10; x += 12) {
+        ctx.moveTo(x, base - 14);
+        ctx.lineTo(x + 6, base - 9);
+      }
+      ctx.stroke();
+      for (const [x, y] of [
+        [0.05, 54],
+        [0.22, 62],
+        [0.7, 58],
+        [0.86, 50],
+      ] as const) {
+        ctx.fillStyle = '#c3c8d2';
+        ctx.fillRect(w * x + shift * 0.5 + 18, base - y + 10, 2, y - 20);
+        solarArray(ctx, w * x + shift * 0.5, base - y, 40, 14);
+      }
+      ctx.fillStyle = '#d5d9e0';
+      ctx.beginPath();
+      ctx.roundRect(w * 0.38 + shift * 0.6, base - 34, 90, 22, 10);
+      ctx.fill();
+      ctx.fillStyle = '#8ff3ff';
+      for (let i = 0; i < 6; i++) ctx.fillRect(w * 0.38 + shift * 0.6 + 12 + i * 12, base - 26, 5, 5);
+    },
+    ground: '#6c7480',
+    curb: '#4c5460',
+    road: ['#2e3440', '#2a303b'],
+    lane: 'rgba(120,230,255,0.8)',
+    houses: { walls: ['#d0d6de', '#bcc4ce', '#e3e7ec', '#aab3bf'], window: '#0b1220', trim: '#5c6370', roof: '#7d8494', roofStyle: 'flat', extra: 'none', height: [2.4, 3.4] },
+    tree: 'round',
+    lamp: '#5c6370',
+    vehicle: { body: '#e9ecef', stripe: '#7048e8', roof: '#adb5bd', window: '#8ff3ff' },
+    stall: { awning: ['#7048e8', '#e9ecef'], body: '#868e96', goods: ['#8ff3ff', '#69db7c', '#ffd43b'] },
+    low: { kind: 'barrier', colors: ['#ffd43b', '#212529', '#868e96'] },
+    high: { kind: 'lanterns', colors: ['#8ff3ff', '#69db7c', '#b197fc'] },
+    coin: 'gear',
   },
 ];
 

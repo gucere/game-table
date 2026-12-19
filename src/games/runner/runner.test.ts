@@ -214,7 +214,7 @@ describe('Şehir Koşusu', () => {
       r.slide = 0.3;
       expect(() => drawRun(ctx, th, r)).not.toThrow();
     }
-    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia', 'moonbase']);
+    expect(THEMES.map((t) => t.id)).toEqual(['istanbul', 'boston', 'munich', 'tubingen', 'italy', 'spain', 'barcelona', 'paris', 'london', 'amsterdam', 'tokyo', 'newyork', 'cappadocia', 'brazil', 'england', 'japan', 'china', 'newyear', 'moonbase', 'mars', 'icemoon', 'station']);
     expect(themeById('nope').id).toBe('istanbul');
   });
 

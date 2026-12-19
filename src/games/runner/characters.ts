@@ -5,8 +5,8 @@
 
 type Ctx = CanvasRenderingContext2D;
 
-type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob';
-type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel';
+type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob' | 'kabuto' | 'hood';
+type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel' | 'swords' | 'katana';
 
 export interface Character {
   id: string;
@@ -35,7 +35,9 @@ export const CHARACTERS: Character[] = [
   { id: 'auntie', name: 'Auntie', unlock: 250, skin: '#f1c27d', hair: '#5a3a28', top: '#9c36b5', pants: '#5a3a28', shoes: '#343a40', head: 'scarf', headColor: '#e8590c', back: 'shopping', backColor: '#2b8a3e', skirt: '#364fc7' },
   { id: 'blob', name: 'Purple alien', unlock: 350, skin: '#9775fa', hair: '#9775fa', top: '#9775fa', pants: '#845ef7', shoes: '#7048e8', head: 'blob', headColor: '#9775fa', back: 'none', backColor: '#7048e8' },
   { id: 'cat', name: 'Street cat', unlock: 450, skin: '#f08c00', hair: '#f08c00', top: '#f59f00', pants: '#f59f00', shoes: '#fff4e6', head: 'cat', headColor: '#f59f00', back: 'tail', backColor: '#e67700' },
+  { id: 'ninja', name: 'Ninja', unlock: 550, skin: '#1f2433', hair: '#1f2433', top: '#252b3b', pants: '#1f2433', shoes: '#151925', head: 'hood', headColor: '#252b3b', back: 'katana', backColor: '#1a1a1a' },
   { id: 'gull', name: 'Seagull', unlock: 700, skin: '#ffffff', hair: '#ffffff', top: '#f8f9fa', pants: '#f76707', shoes: '#f76707', head: 'gull', headColor: '#ffffff', back: 'none', backColor: '#adb5bd' },
+  { id: 'samurai', name: 'Samurai', unlock: 850, skin: '#e0ac69', hair: '#1c1c1c', top: '#9b1d20', pants: '#2b2b2b', shoes: '#5a3a28', head: 'kabuto', headColor: '#2b2b2b', back: 'swords', backColor: '#1c1c1c', skirt: '#3b3b4f' },
   { id: 'robot', name: 'Robot', unlock: 1000, skin: '#adb5bd', hair: '#868e96', top: '#adb5bd', pants: '#868e96', shoes: '#495057', head: 'robot', headColor: '#ced4da', back: 'panel', backColor: '#495057' },
   { id: 'astronaut', name: 'Astronaut', unlock: 1500, skin: '#ffffff', hair: '#ffffff', top: '#f1f3f5', pants: '#e9ecef', shoes: '#868e96', head: 'helmet', headColor: '#ffffff', back: 'lifepack', backColor: '#dee2e6' },
 ];
@@ -190,6 +192,39 @@ function head(ctx: Ctx, ch: Character, x: number, y: number, t: number) {
         circle(ctx, x + dx, y + dy, 0.03, '#b197fc');
       break;
     }
+    case 'kabuto':
+      // A helmet with a flared neck guard and a gold crest
+      ctx.strokeStyle = '#e9b949';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.03, y + 0.15);
+      ctx.quadraticCurveTo(x - 0.2, y + 0.3, x - 0.16, y + 0.42);
+      ctx.moveTo(x + 0.03, y + 0.15);
+      ctx.quadraticCurveTo(x + 0.2, y + 0.3, x + 0.16, y + 0.42);
+      ctx.stroke();
+      circle(ctx, x, y + 0.03, 0.17, ch.headColor);
+      for (let i = 0; i < 3; i++) {
+        const w = 0.2 + i * 0.045;
+        tri(ctx, [x - w, y - 0.08 - i * 0.07, x + w, y - 0.08 - i * 0.07, x + w - 0.02, y - 0.16 - i * 0.07, x - w + 0.02, y - 0.16 - i * 0.07], i % 2 ? '#3b3b4f' : ch.headColor);
+      }
+      rect(ctx, x - 0.17, y + 0.02, 0.34, 0.03, '#e9b949');
+      break;
+    case 'hood': {
+      // A hood with a red headband, its knot tails flapping in the wind
+      const flap = Math.sin(t * 14) * 0.06;
+      circle(ctx, x, y, 0.16, ch.headColor);
+      rect(ctx, x - 0.165, y + 0.02, 0.33, 0.06, '#c92a2a');
+      circle(ctx, x, y + 0.05, 0.035, '#a51e1e');
+      ctx.strokeStyle = '#c92a2a';
+      ctx.lineWidth = 0.04;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 0.05);
+      ctx.quadraticCurveTo(x + 0.18, y + 0.08 + flap, x + 0.34, y - 0.02 - flap);
+      ctx.moveTo(x, y + 0.05);
+      ctx.quadraticCurveTo(x + 0.16, y - 0.02 - flap, x + 0.3, y - 0.12 + flap);
+      ctx.stroke();
+      break;
+    }
     case 'robot':
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.28, ch.headColor);
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.05, '#868e96');
@@ -269,6 +304,29 @@ function back(ctx: Ctx, ch: Character, t: number, swing: number) {
       rect(ctx, -0.15, 0.7, 0.3, 0.36, c);
       for (let i = 0; i < 3; i++) circle(ctx, -0.08 + i * 0.08, 0.96, 0.03, ['#51cf66', '#fcc419', '#ff6b6b'][(i + Math.floor(t * 2)) % 3]);
       rect(ctx, -0.1, 0.76, 0.2, 0.08, '#343a40');
+      break;
+    case 'katana':
+      // A sword across the back, handle over the left shoulder
+      ctx.save();
+      ctx.translate(0, 0.9);
+      ctx.rotate(0.55);
+      rect(ctx, -0.035, -0.45, 0.07, 0.62, c);
+      rect(ctx, -0.07, 0.17, 0.14, 0.035, '#e9b949');
+      rect(ctx, -0.03, 0.2, 0.06, 0.26, '#c92a2a');
+      for (let i = 0; i < 4; i++) rect(ctx, -0.03, 0.23 + i * 0.06, 0.06, 0.02, '#1a1a1a');
+      ctx.restore();
+      break;
+    case 'swords':
+      // Armour lacing, and two swords tucked in the belt on the left
+      for (let i = 0; i < 4; i++) rect(ctx, -0.22, 0.68 + i * 0.12, 0.44, 0.025, '#e9b949');
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#2b2b2b');
+      ctx.save();
+      ctx.translate(-0.15, 0.66);
+      ctx.rotate(-0.35);
+      rect(ctx, -0.55, -0.025, 0.6, 0.05, c);
+      rect(ctx, 0.05, -0.03, 0.18, 0.06, '#c92a2a');
+      rect(ctx, -0.4, 0.04, 0.45, 0.045, c);
+      ctx.restore();
       break;
     case 'tail': {
       const s = Math.sin(t * 6) * 0.12;

@@ -154,79 +154,180 @@ function paintSky(ctx: Ctx, th: Theme, shift: number) {
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, W, HORIZON);
   th.skyline(ctx, W, HORIZON + 1, shift);
+  th.skyExtra?.(ctx, W, HORIZON);
 }
 
-/** Lots of stars, a blue planet and a ringed one; the skyline keeps its own colours */
+/** A planet seen from far away, lit from one side */
+function planet(ctx: Ctx, x: number, y: number, r: number, body: string, paint: () => void, glow = 'rgba(77,171,247,0.15)') {
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = body;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  paint();
+  ctx.fillStyle = 'rgba(3,3,20,0.55)';
+  ctx.beginPath();
+  ctx.arc(x + r * 0.55, y + r * 0.2, r * 1.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function blobs(ctx: Ctx, x: number, y: number, r: number, color: string, list: number[][]) {
+  ctx.fillStyle = color;
+  for (const [dx, dy, rx, ry] of list) {
+    ctx.beginPath();
+    ctx.ellipse(x + dx * r, y + dy * r, rx * r, ry * r, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Space skies: stars, and planets and moons that depend on where you are */
 function paintSpaceSky(ctx: Ctx, th: Theme, shift: number) {
+  const kind = th.spaceSky ?? 'moon';
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
   g.addColorStop(0, th.sky[0]);
   g.addColorStop(0.6, th.sky[1]);
   g.addColorStop(1, th.sky[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, HORIZON + 1);
-  // A faint band of the galaxy
-  ctx.save();
-  ctx.translate(W / 2, HORIZON * 0.45);
-  ctx.rotate(-0.35);
-  const band = ctx.createLinearGradient(0, -40, 0, 40);
-  band.addColorStop(0, 'rgba(150,130,255,0)');
-  band.addColorStop(0.5, 'rgba(150,130,255,0.12)');
-  band.addColorStop(1, 'rgba(150,130,255,0)');
-  ctx.fillStyle = band;
-  ctx.fillRect(-W, -40, W * 2, 80);
-  ctx.restore();
-  for (let i = 0; i < 160; i++) {
+  if (kind !== 'mars') {
+    // A faint band of the galaxy
+    ctx.save();
+    ctx.translate(W / 2, HORIZON * 0.45);
+    ctx.rotate(-0.35);
+    const band = ctx.createLinearGradient(0, -40, 0, 40);
+    band.addColorStop(0, 'rgba(150,130,255,0)');
+    band.addColorStop(0.5, 'rgba(150,130,255,0.12)');
+    band.addColorStop(1, 'rgba(150,130,255,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(-W, -40, W * 2, 80);
+    ctx.restore();
+  }
+  // Mars has a thin dusty sky, so only a few stars show high up
+  const stars = kind === 'mars' ? 45 : 160;
+  for (let i = 0; i < stars; i++) {
     const a = hash(i, 201);
     ctx.fillStyle = hash(i, 205) < 0.15 ? 'rgba(180,200,255,0.9)' : `rgba(255,255,240,${0.35 + hash(i, 202) * 0.65})`;
     const size = hash(i, 203) < 0.12 ? 2.2 : 1.2;
-    ctx.fillRect(hash(i, 204) * W, a * HORIZON * 0.92, size, size);
+    ctx.fillRect(hash(i, 204) * W, a * HORIZON * (kind === 'mars' ? 0.45 : 0.92), size, size);
   }
-  // The blue planet, lit from one side
   const px = th.sun.x * W;
   const py = th.sun.y * HORIZON;
   const pr = th.sun.r;
-  ctx.fillStyle = 'rgba(77,171,247,0.15)';
-  ctx.beginPath();
-  ctx.arc(px, py, pr * 1.25, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(px, py, pr, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = th.sun.color;
-  ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
-  ctx.fillStyle = '#4caf6a';
-  for (const [dx, dy, rx, ry] of [
-    [-0.35, -0.3, 0.35, 0.22],
-    [0.25, 0.1, 0.3, 0.4],
-    [-0.2, 0.45, 0.25, 0.15],
-  ]) {
+  if (kind === 'moon') {
+    planet(ctx, px, py, pr, th.sun.color, () => {
+      blobs(ctx, px, py, pr, '#4caf6a', [
+        [-0.35, -0.3, 0.35, 0.22],
+        [0.25, 0.1, 0.3, 0.4],
+        [-0.2, 0.45, 0.25, 0.15],
+      ]);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(px - pr, py - pr * 0.05, pr * 2, pr * 0.1);
+      ctx.fillRect(px - pr, py - pr * 0.65, pr * 2, pr * 0.07);
+    });
+    // A small ringed planet on the other side
+    const rx = W * 0.2;
+    const ry = HORIZON * 0.22;
+    ctx.strokeStyle = 'rgba(240,200,150,0.8)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(px + dx * pr, py + dy * pr, rx * pr, ry * pr, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(rx, ry, 26, 7, -0.3, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    circle(ctx, rx, ry, 13, '#e0a96d');
+    ctx.fillStyle = 'rgba(160,90,40,0.5)';
+    ctx.fillRect(rx - 13, ry - 2, 26, 3);
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 26, 7, -0.3, 0, Math.PI);
+    ctx.stroke();
+  } else if (kind === 'mars') {
+    // A small pale sun with a blue glow, and two little lumpy moons
+    const sun = ctx.createRadialGradient(px, py, 0, px, py, pr * 6);
+    sun.addColorStop(0, 'rgba(200,225,255,0.55)');
+    sun.addColorStop(1, 'rgba(200,225,255,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(px - pr * 6, py - pr * 6, pr * 12, pr * 12);
+    circle(ctx, px, py, pr, th.sun.color);
+    ctx.fillStyle = '#b8a89a';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.72, HORIZON * 0.18, 9, 6.5, 0.4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(W * 0.86, HORIZON * 0.36, 4.5, 3.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.arc(W * 0.72 + 3, HORIZON * 0.18 + 1, 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'ice') {
+    // A huge striped giant planet with a ring fills half the sky
+    ctx.strokeStyle = 'rgba(230,210,170,0.55)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(px, py, pr * 1.7, pr * 0.35, -0.25, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    planet(
+      ctx,
+      px,
+      py,
+      pr,
+      th.sun.color,
+      () => {
+        const bands = ['#c98a4a', '#f0d2a0', '#b0703a', '#e8c48a', '#d49a5a', '#f5e0b8'];
+        for (let i = 0; i < 12; i++) {
+          ctx.fillStyle = bands[i % bands.length];
+          ctx.fillRect(px - pr, py - pr + i * (pr / 6) + Math.sin(i) * 3, pr * 2, pr / 9 + (i % 3) * 3);
+        }
+        ctx.fillStyle = '#b5532a';
+        ctx.beginPath();
+        ctx.ellipse(px - pr * 0.3, py + pr * 0.35, pr * 0.16, pr * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+      },
+      'rgba(240,200,140,0.12)',
+    );
+    ctx.strokeStyle = 'rgba(230,210,170,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, pr * 1.7, pr * 0.35, -0.25, 0, Math.PI);
+    ctx.stroke();
+    circle(ctx, W * 0.14, HORIZON * 0.2, 3, '#fffbe6');
+  } else {
+    // Seen from orbit: the curve of a huge blue planet below, and a bright far-off sun
+    const ex = W * 0.5;
+    const er = W * 1.1;
+    const ey = HORIZON + er - 175;
+    ctx.fillStyle = 'rgba(120,190,255,0.25)';
+    ctx.beginPath();
+    ctx.arc(ex, ey, er + 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#2f7fd0';
+    ctx.fillRect(0, ey - er, W, er);
+    blobs(ctx, ex, ey - er, 60, '#4f9a55', [
+      [-2.6, 0.9, 1.2, 0.5],
+      [-0.6, 0.7, 0.9, 0.35],
+      [1.6, 1.1, 1.4, 0.6],
+    ]);
+    blobs(ctx, ex, ey - er, 60, 'rgba(255,255,255,0.7)', [
+      [-1.8, 0.45, 1.1, 0.12],
+      [0.4, 0.4, 0.8, 0.1],
+      [2.4, 0.6, 1, 0.14],
+      [-0.2, 1.2, 1.3, 0.12],
+    ]);
+    ctx.restore();
+    const sun = ctx.createRadialGradient(px, py, 0, px, py, 40);
+    sun.addColorStop(0, 'rgba(255,255,255,0.9)');
+    sun.addColorStop(0.15, 'rgba(255,250,220,0.5)');
+    sun.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(px - 40, py - 40, 80, 80);
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.fillRect(px - pr, py - pr * 0.05, pr * 2, pr * 0.1);
-  ctx.fillRect(px - pr, py - pr * 0.65, pr * 2, pr * 0.07);
-  ctx.fillStyle = 'rgba(3,3,20,0.55)';
-  ctx.beginPath();
-  ctx.arc(px + pr * 0.55, py + pr * 0.2, pr * 1.05, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  // A small ringed planet on the other side
-  const rx = W * 0.2;
-  const ry = HORIZON * 0.22;
-  ctx.strokeStyle = 'rgba(240,200,150,0.8)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.ellipse(rx, ry, 26, 7, -0.3, Math.PI, Math.PI * 2);
-  ctx.stroke();
-  circle(ctx, rx, ry, 13, '#e0a96d');
-  ctx.fillStyle = 'rgba(160,90,40,0.5)';
-  ctx.fillRect(rx - 13, ry - 2, 26, 3);
-  ctx.beginPath();
-  ctx.ellipse(rx, ry, 26, 7, -0.3, 0, Math.PI);
-  ctx.stroke();
   th.skyline(ctx, W, HORIZON + 1, shift);
 }
 
@@ -275,6 +376,7 @@ function paintNightSky(ctx: Ctx, th: Theme, shift: number) {
     l.fillRect(hash(i, 107) * W, HORIZON - hash(i, 108) * 150, 2, 2);
   }
   ctx.drawImage(layer, 0, 0);
+  th.skyExtra?.(ctx, W, HORIZON);
 }
 
 function street(ctx: Ctx, th: Theme, c: Cam, z: number) {
@@ -484,6 +586,34 @@ function building(ctx: Ctx, th: Theme, c: Cam, side: number, i: number) {
   }
   // Cornice along the top of the wall
   poly(ctx, [P(c, X, h - 0.25, near), P(c, X, h, near), P(c, X, h, z1), P(c, X, h - 0.25, z1)], shade(hs.roof, -0.1));
+  if (hs.extra === 'eaves' || hs.extra === 'lanterns') {
+    // Tiled eaves leaning out over the street: one at the top, a small one over the ground floor
+    const out = X - side * 0.9;
+    poly(ctx, [P(c, X, h + 0.1, near), P(c, out, h - 0.45, near), P(c, out, h - 0.45, z1), P(c, X, h + 0.1, z1)], hs.roof);
+    poly(ctx, [P(c, out, h - 0.6, near), P(c, out, h - 0.45, near), P(c, out, h - 0.45, z1), P(c, out, h - 0.6, z1)], shade(hs.roof, -0.3));
+    const low = X - side * 0.55;
+    poly(ctx, [P(c, X, 2.55, near), P(c, low, 2.2, near), P(c, low, 2.2, z1), P(c, X, 2.55, z1)], shade(hs.roof, 0.06));
+    if (hs.extra === 'lanterns' && near - c.z < 45) {
+      for (let lz = z0 + 1.2; lz < z1; lz += 2.4) {
+        if (lz < c.z + 0.8) continue;
+        const p = project(c, X - side * 0.75, h - 1.05, lz);
+        if (!p) continue;
+        if (th.night) {
+          ctx.fillStyle = 'rgba(255,120,80,0.25)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.k * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = th.night ? '#ff5a3c' : '#e03131';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.k * 0.22, p.k * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2c230';
+        ctx.fillRect(p.x - p.k * 0.12, p.y - p.k * 0.32, p.k * 0.24, p.k * 0.06);
+        ctx.fillRect(p.x - p.k * 0.02, p.y + p.k * 0.26, p.k * 0.04, p.k * 0.16);
+      }
+    }
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -506,6 +636,9 @@ function roofFront(ctx: Ctx, th: Theme, c: Cam, X: number, d: number, h: number,
       ctx.lineTo(e.x, e.y);
       ctx.stroke();
     }
+  } else if (s === 'pagoda') {
+    poly(ctx, [P(c, X - d * 0.2, h - 0.35, z), P(c, X + d * 0.08, h + 0.25, z), P(c, X + d * 0.5, h + 1.5, z), P(c, X + d * 0.92, h + 0.25, z), P(c, X + d * 1.2, h - 0.35, z), P(c, X + d, h, z), P(c, X, h, z)], roof);
+    poly(ctx, [P(c, X + d * 0.35, h + 1.35, z), P(c, X + d * 0.65, h + 1.35, z), P(c, X + d * 0.65, h + 1.6, z), P(c, X + d * 0.35, h + 1.6, z)], shade(roof, -0.25));
   } else if (s === 'mansard') {
     poly(ctx, [P(c, X, h, z), P(c, X + d, h, z), P(c, X + d * 0.85, h + 1.5, z), P(c, X + d * 0.15, h + 1.5, z)], roof);
     poly(ctx, [P(c, X + d * 0.4, h + 0.3, z), P(c, X + d * 0.6, h + 0.3, z), P(c, X + d * 0.6, h + 1.1, z), P(c, X + d * 0.4, h + 1.1, z)], th.houses.walls[0]);
@@ -529,11 +662,11 @@ function tree(ctx: Ctx, th: Theme, c: Cam, x: number, z: number, seed: number) {
     const kind = th.tree;
     if (kind === 'crystal') {
       // A cluster of glowing crystals
-      ctx.fillStyle = 'rgba(143,243,255,0.18)';
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.beginPath();
       ctx.ellipse(0, 0.8, 0.9, 0.9, 0, 0, Math.PI * 2);
       ctx.fill();
-      const cols = ['#8ff3ff', '#b197fc', '#63e6be'];
+      const cols = th.crystal ?? ['#8ff3ff', '#b197fc', '#63e6be'];
       for (const [dx, h, w, tilt] of [
         [-0.35, 1.2, 0.22, -0.3],
         [0.3, 1.0, 0.2, 0.35],
@@ -1084,6 +1217,132 @@ export function coinShape(ctx: Ctx, kind: CoinKind, r: number) {
     ctx.fillStyle = '#2f9e44';
     ctx.beginPath();
     ctx.ellipse(r * 0.35, -r * 0.75, r * 0.25, r * 0.12, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'mango') {
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.1, r * 0.75, r * 0.95, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(230,57,70,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.25, -r * 0.25, r * 0.4, r * 0.45, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2f9e44';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.45, -r * 0.95, r * 0.35, r * 0.15, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'strawberry') {
+    ctx.fillStyle = '#e03131';
+    ctx.beginPath();
+    ctx.moveTo(0, r);
+    ctx.bezierCurveTo(-r * 1.1, r * 0.2, -r * 0.9, -r * 0.7, 0, -r * 0.55);
+    ctx.bezierCurveTo(r * 0.9, -r * 0.7, r * 1.1, r * 0.2, 0, r);
+    ctx.fill();
+    ctx.fillStyle = '#ffe066';
+    for (let i = 0; i < 9; i++) ctx.fillRect(Math.cos(i * 2.3) * r * 0.45 - r * 0.04, Math.sin(i * 1.7) * r * 0.35 + r * 0.05, r * 0.08, r * 0.1);
+    ctx.fillStyle = '#2f9e44';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(i * r * 0.18, -r * 0.65, r * 0.22, r * 0.09, i * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'dango') {
+    ctx.strokeStyle = '#a0784a';
+    ctx.lineWidth = r * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.9, r * 0.9);
+    ctx.lineTo(r * 0.9, -r * 0.9);
+    ctx.stroke();
+    for (const [k, col] of [
+      [-0.45, '#8fcf6a'],
+      [0, '#fff8ec'],
+      [0.45, '#f7a8c0'],
+    ] as const) {
+      circle(ctx, k * r, -k * r, r * 0.36, col);
+    }
+  } else if (kind === 'dumpling') {
+    ctx.fillStyle = '#fff8ec';
+    ctx.beginPath();
+    ctx.moveTo(-r, r * 0.35);
+    ctx.quadraticCurveTo(0, -r * 1.2, r, r * 0.35);
+    ctx.quadraticCurveTo(0, r * 0.75, -r, r * 0.35);
+    ctx.fill();
+    ctx.strokeStyle = '#d9c7a8';
+    ctx.lineWidth = r * 0.08;
+    ctx.beginPath();
+    for (let i = -2; i <= 2; i++) {
+      ctx.moveTo(i * r * 0.25, -r * 0.35 + Math.abs(i) * r * 0.08);
+      ctx.lineTo(i * r * 0.3, r * 0.05);
+    }
+    ctx.stroke();
+  } else if (kind === 'envelope') {
+    ctx.fillStyle = '#e03131';
+    ctx.fillRect(-r * 0.65, -r * 0.9, r * 1.3, r * 1.8);
+    ctx.fillStyle = '#c92a2a';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.65, -r * 0.9);
+    ctx.lineTo(0, -r * 0.3);
+    ctx.lineTo(r * 0.65, -r * 0.9);
+    ctx.fill();
+    circle(ctx, 0, -r * 0.25, r * 0.28, '#f2c230');
+    ctx.fillStyle = '#c92a2a';
+    ctx.fillRect(-r * 0.08, -r * 0.37, r * 0.16, r * 0.24);
+  } else if (kind === 'gem') {
+    ctx.fillStyle = '#e8590c';
+    ctx.beginPath();
+    ctx.moveTo(0, r);
+    ctx.lineTo(-r * 0.85, -r * 0.2);
+    ctx.lineTo(-r * 0.45, -r * 0.75);
+    ctx.lineTo(r * 0.45, -r * 0.75);
+    ctx.lineTo(r * 0.85, -r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff8787';
+    ctx.beginPath();
+    ctx.moveTo(0, r);
+    ctx.lineTo(-r * 0.3, -r * 0.2);
+    ctx.lineTo(r * 0.3, -r * 0.2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.45, -r * 0.75);
+    ctx.lineTo(-r * 0.15, -r * 0.2);
+    ctx.lineTo(-r * 0.85, -r * 0.2);
+    ctx.fill();
+  } else if (kind === 'snowflake') {
+    ctx.strokeStyle = '#e7f5ff';
+    ctx.lineWidth = r * 0.16;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const cx = Math.cos(a);
+      const sy = Math.sin(a);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cx * r, sy * r);
+      for (const side of [-1, 1]) {
+        const b = a + side * 0.6;
+        ctx.moveTo(cx * r * 0.55, sy * r * 0.55);
+        ctx.lineTo(cx * r * 0.55 + Math.cos(b) * r * 0.32, sy * r * 0.55 + Math.sin(b) * r * 0.32);
+      }
+    }
+    ctx.stroke();
+    circle(ctx, 0, 0, r * 0.16, '#a5d8ff');
+  } else if (kind === 'gear') {
+    ctx.fillStyle = '#ced4da';
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2;
+      const rr = i % 2 ? r * 0.72 : r;
+      ctx.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+      ctx.lineTo(Math.cos(a0 + Math.PI / 16) * rr, Math.sin(a0 + Math.PI / 16) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    circle(ctx, 0, 0, r * 0.32, '#495057');
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.6, Math.PI, Math.PI * 1.5);
+    ctx.lineTo(0, 0);
     ctx.fill();
   } else if (kind === 'star') {
     ctx.fillStyle = 'rgba(255,224,102,0.3)';

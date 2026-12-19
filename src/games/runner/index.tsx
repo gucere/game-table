@@ -410,8 +410,15 @@ function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins
         </button>
       </div>
       {panel === 'city' && (
-        <div className="row center-row snake-skins" role="radiogroup" aria-label={tx('City')}>
-          {THEMES.map((k) => (
+        <div className="stack-sm" role="radiogroup" aria-label={tx('City')}>
+          {[
+            [tx('Cities'), THEMES.filter((k) => !k.space)],
+            [tx('Space'), THEMES.filter((k) => k.space)],
+          ].map(([title, list]) => (
+            <div key={title as string} className="stack-sm">
+              <p className="small muted center">{title as string}</p>
+              <div className="row center-row snake-skins">
+          {(list as Theme[]).map((k) => (
             <button
               key={k.id}
               role="radio"
@@ -424,6 +431,9 @@ function Play({ tools, onDone }: { tools: boolean; onDone: (score: number, coins
             >
               {k.icon} {tx(k.name)}
             </button>
+          ))}
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -487,7 +497,7 @@ export const runner: GameDef<RunState, RunMove, RunState> = {
     },
   ],
   rules:
-    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look, and so does the Day / Night switch: every city also has a night version with stars, lit windows, glowing street lamps and headlights. Or leave the cities behind for the Moon Base: a street under the stars with glass domes, a rocket, glowing crystals and stars to collect, where every step is a little hop, moon dust floats up around your feet and shooting stars cross the sky. Pick your runner too: the courier, skater and student are free, and the alien, chef, auntie, purple alien, street cat, seagull, robot and astronaut unlock as you collect treats over all your runs. A gold ribbon across the street marks where your longest run ended. Reaching 1000 points counts as a win.',
+    'You run down a street with three lanes and it keeps getting faster. Swipe or use the arrow keys (or WASD): left and right change lanes, up jumps and down slides. Jump over low things like carts and benches, slide under banners and lines of washing, and step around trams and stalls. Running earns points and every treat you pick up is worth 10 more. Before you start, choose to play with tools or just run. With tools you will now and then find a bunch of balloons that lifts you above the street for a few seconds, spring shoes that jump high enough to land on tram roofs (and run along them), a magnet that pulls treats to you, a shield that saves you from one crash, or ×2 points for a while. Each mode has its own leaderboard. Pick a city above the street: Istanbul, Boston, Munich, Tübingen, Italy, Spain, Barcelona, Paris, London, Amsterdam, Tokyo, New York or Cappadocia. The city only changes the look, and so does the Day / Night switch: every city also has a night version with stars, lit windows, glowing street lamps and headlights. Places on Earth also include Brazil, England, Japan, China and Chinese New Year with lanterns and fireworks. Or leave Earth behind for space: the Moon Base, Mars, an Ice Moon under a giant striped planet, or a Space Station above the Earth. Out there it is always dark, and every step is a little hop, moon dust floats up around your feet and shooting stars cross the sky. Pick your runner too: the courier, skater and student are free, and the alien, chef, auntie, purple alien, street cat, ninja, seagull, samurai, robot and astronaut unlock as you collect treats over all your runs. A gold ribbon across the street marks where your longest run ended. Reaching 1000 points counts as a win.',
   setup: (ctx) => ({ score: null, tools: ctx.options.tools !== 'off', coins: 0, city: THEMES[0].id }),
   activePlayers: (s) => (s.score === null ? [0] : []),
   view: (s) => s,
