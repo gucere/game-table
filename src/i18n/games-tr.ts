@@ -256,6 +256,11 @@ export const GAME_TEXT_TR: Record<string, { tagline: string; rules?: string }> =
     rules:
       'Topu yeşil köşeden bayrağa götür. Ok tuşları, kaydırma ya da düğmeler topu koridor boyunca bir sonraki sapağa kadar kaydırır; topu sürükleyerek kare kare yürütebilir ya da tam önündeki bir yere dokunabilirsin. Arkanda bıraktığın iz geldiğin yolu gösterir, geri yürüyünce silinir. Işıklar kapalıyken yalnızca yakınını, bir de daha önce geçtiğin yerleri soluk olarak görürsün. Takıldın mı? Yolu bir anlığına göster. Her labirent yenidir ve dışarı çıkan tek bir yol vardır.',
   },
+  kanca: {
+    tagline: 'Sallan, bırak ve mağaranın hazinesini çek.',
+    rules:
+      'Maden arabasındaki bir su samuru, mağaranın üstünde bir kancayı ileri geri sallar. Kancayı doğru anda bırak, aşağıdakini yakala ve yukarı çek. Altın ne kadar büyükse o kadar değerlidir, ama büyük parçalar ağırdır ve yavaş çıkar. Değerli taşlar küçüktür, derindedir ve çok para eder. Jeotlerin ve eski sandıkların içinden sürpriz bir miktar çıkar; bir sandıkta kazma da olabilir. Kayalar neredeyse değersiz ve ağırdır: kancayı kurtarmak için kazmayla parçala. Altın böcekler oradan oraya koşturur; yakalayabilirsen çok para eder. Bir dakika dolmadan hedefe ulaşırsan bir kat daha derine inersin ve inerken bir güçlendirme seçersin.',
+  },
   'esli-batak': {
     tagline: 'Eşli batak: ihaleyi birlikte al, birlikte bat.',
     rules:

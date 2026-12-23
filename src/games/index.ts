@@ -66,6 +66,7 @@ import { wordTiles } from './wordtiles';
 import { xox } from './xox';
 import { go } from './go';
 import { bricks } from './bricks';
+import { hook } from './hook';
 import { wordChain } from './chain';
 import { superXox } from './superxox';
 import { liarsDice } from './liarsdice';
@@ -153,6 +154,7 @@ export const GAMES: GameDef[] = [
   tasEsle,
   go,
   bricks,
+  hook,
   wordChain,
   superXox,
   liarsDice,

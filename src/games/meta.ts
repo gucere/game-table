@@ -32,6 +32,7 @@ export const ADDED: Record<string, string> = {
   'sehir-kosusu': '2026-12-18',
   yapboz: '2026-12-23',
   labirent: '2026-12-23',
+  kanca: '2026-12-23',
 };
 
 export const NEW_DAYS = 14;
@@ -133,6 +134,7 @@ export const LENGTH: Record<string, Length> = {
   'tas-esle': 'quick',
   yapboz: 'medium',
   labirent: 'quick',
+  kanca: 'quick',
 };
 
 export const LENGTH_LABEL: Record<Length, string> = {

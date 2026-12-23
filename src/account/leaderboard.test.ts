@@ -9,7 +9,7 @@ describe('leaderboards', () => {
   const games = GAMES.filter((g) => g.leaderboard);
 
   it('the score games have leaderboards', () => {
-    expect(games.map((g) => g.id).sort()).toEqual(['birlestir', 'marti', 'sehir-kosusu', 'tas-yagmuru', 'tugla-kirma', 'uzay-savunmasi', 'yilan'].sort());
+    expect(games.map((g) => g.id).sort()).toEqual(['birlestir', 'kanca', 'marti', 'sehir-kosusu', 'tas-yagmuru', 'tugla-kirma', 'uzay-savunmasi', 'yilan'].sort());
   });
 
   it('every board id is one the database rules accept, and they are all different', () => {

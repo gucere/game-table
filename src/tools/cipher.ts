@@ -124,7 +124,7 @@ export function fromMorse(code: string): string {
 const EMOJI_ORDER = 'abcçdefgğhıijklmnoöpqrsştuüvwxyz0123456789';
 const EMOJI_LIST = [
   '🍎', '🐝', '🐱', '🍫', '🐬', '🐘', '🐸', '🦒', '🌰', '🏠', '🧊', '🍦', '🧃', '🔑', '🍋', '🌙', '🦔', '🐙', '🦉',
-  '🍕', '👑', '🌈', '🐍', '🎩', '🌮', '🦄', '🍇', '🎻', '🐋', '🎄', '🪀', '🦓',
+  '🍕', '👑', '🌈', '🐍', '🎩', '🌮', '🦄', '🍇', '🎻', '🐋', '🎄', '🧶', '🦓',
   '🕛', '🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘',
 ];
 export const EMOJI: Record<string, string> = Object.fromEntries(Array.from(EMOJI_ORDER).map((ch, i) => [ch, EMOJI_LIST[i]]));

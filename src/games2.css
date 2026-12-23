@@ -2464,3 +2464,68 @@
   font-size: 0.7rem;
   opacity: 0.8;
 }
+
+/* Hazine Kancası */
+.hook-wrap {
+  position: relative;
+  width: min(100%, 720px, calc((100vh - 260px) * 1.1429));
+  margin: 0 auto;
+}
+.hook-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 640 / 560;
+  border-radius: 14px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.hook-shop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  color: #fff;
+  text-align: center;
+  background: rgba(10, 8, 12, 0.72);
+}
+.hook-shop h3 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.hook-boosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  width: min(100%, 560px);
+}
+.hook-boost {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px;
+  font: inherit;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 212, 59, 0.45);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.hook-boost:hover,
+.hook-boost:focus-visible {
+  background: rgba(255, 212, 59, 0.18);
+}
+.hook-boost-icon {
+  font-size: 1.8rem;
+}
+.chip.warn {
+  background: #c92a2a;
+  color: #fff;
+}
