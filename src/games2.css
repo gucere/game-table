@@ -2522,6 +2522,10 @@
 .hook-boost:focus-visible {
   background: rgba(255, 212, 59, 0.18);
 }
+.hook-haul {
+  max-width: 520px;
+  line-height: 1.5;
+}
 .hook-boost-icon {
   font-size: 1.8rem;
 }

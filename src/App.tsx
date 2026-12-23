@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { Session } from './engine/session';
 import { getGame } from './games';
 import { LANGS, t, useLang, useT } from './i18n';
@@ -6,22 +6,25 @@ import { getSettings, updateSettings } from './theme/settings';
 import { Home } from './ui/Home';
 import { Join } from './ui/Join';
 import { TriviaImport } from './games/trivia';
-import { SantaPage, SantaReveal } from './santa/SantaPage';
 import { RejoinBanner } from './ui/RoomExtras';
 import { PublicLounge } from './engine/lounge';
 import { SessionScreen } from './ui/SessionScreen';
-import { SettingsPage } from './ui/SettingsPage';
-import { ProfilePage } from './ui/ProfilePage';
-import { PrivacyPage } from './ui/PrivacyPage';
 import { FriendsPage } from './ui/FriendsPage';
-import { DicePage } from './ui/DicePage';
-import { CipherPage } from './ui/CipherPage';
-import { PollPage } from './ui/PollPage';
 import { accountsEnabled } from './account/account';
 import { useSocial } from './account/social';
 import { Avatar, Toasts } from './ui/Avatar';
 import { useProfiles } from './profile/profile';
 import { Setup } from './ui/Setup';
+
+// Pages most visits never open load on demand, so the home page comes up sooner
+const SantaPage = lazy(() => import('./santa/SantaPage').then((m) => ({ default: m.SantaPage })));
+const SantaReveal = lazy(() => import('./santa/SantaPage').then((m) => ({ default: m.SantaReveal })));
+const SettingsPage = lazy(() => import('./ui/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const ProfilePage = lazy(() => import('./ui/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const PrivacyPage = lazy(() => import('./ui/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const DicePage = lazy(() => import('./ui/DicePage').then((m) => ({ default: m.DicePage })));
+const CipherPage = lazy(() => import('./ui/CipherPage').then((m) => ({ default: m.CipherPage })));
+const PollPage = lazy(() => import('./ui/PollPage').then((m) => ({ default: m.PollPage })));
 
 type Route =
   | { page: 'home' }
@@ -173,7 +176,7 @@ export function App() {
       </header>
       <main className="page">
         {!session && route.page !== 'santa-reveal' && <RejoinBanner onStart={setSession} />}
-        {content}
+        <Suspense fallback={<p className="center muted">{tr('Loading…')}</p>}>{content}</Suspense>
       </main>
       <Toasts />
       <footer className="site-footer">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as S from './sim';
-import { BOOST_INFO, hook } from './index';
+import { BOOST_INFO, HAUL_GROUPS, haulSummary, hook } from './index';
 import { hasTranslation } from '../../i18n';
 
 function seeded(seed: number) {
@@ -24,7 +24,7 @@ function aimAt(m: S.Mine, it: S.Item) {
 
 describe('Hazine Kancası', () => {
   it('fills every level without overlaps, inside the cave', () => {
-    for (let level = 1; level <= 8; level++) {
+    for (let level = 1; level <= 25; level++) {
       const items = S.generate(level, seeded(level * 7));
       expect(items.length).toBeGreaterThan(10);
       for (const a of items) {
@@ -118,5 +118,64 @@ describe('Hazine Kancası', () => {
       expect(hasTranslation('tr', b.name)).toBe(true);
       expect(hasTranslation('tr', b.about)).toBe(true);
     }
+  });
+
+  it('every depth has its own treasures, and the special things work', () => {
+    expect(S.DEPTHS).toHaveLength(10);
+    expect(new Set(S.DEPTHS.map((d) => d.id)).size).toBe(10);
+    // Each depth's own treasures really turn up there
+    for (let level = 1; level <= 10; level++) {
+      const d = S.depthOf(level);
+      const kinds = new Set(S.generate(level, seeded(level)).map((it) => it.kind));
+      for (const [k] of d.extra) expect(kinds.has(k), `${d.id} ${k}`).toBe(true);
+    }
+    expect(S.depthOf(11)).toBe(S.DEPTHS[0]);
+    // A gold rush has fewer rocks and more gold than the level before
+    const count = (lv: number, pre: string) => S.generate(lv, seeded(4)).filter((it) => it.kind.startsWith(pre)).length;
+    expect(count(5, 'rock')).toBeLessThan(count(4, 'rock'));
+    expect(count(5, 'gold')).toBeGreaterThan(count(4, 'gold'));
+
+    const pull = (m: S.Mine, it: S.Item) => {
+      m.items = [it];
+      S.step(m, 0, { fire: true, pick: false });
+      for (let i = 0; i < 6000 && (m.hook.state !== 'swing' || m.items.length); i++) S.step(m, 1 / 120, none());
+    };
+    const m = S.newMine(seeded(8));
+    const before = m.time;
+    pull(m, { id: 1, kind: 'hourglass', x: S.PIVOT.x, y: 300, r: 11, value: 0, seed: 1 });
+    expect(m.time).toBeGreaterThan(before + 5);
+    expect(m.money).toBe(0);
+    expect(m.revealed).toBe(false);
+    pull(m, { id: 2, kind: 'map', x: S.PIVOT.x, y: 300, r: 12, value: 0, seed: 1 });
+    expect(m.revealed).toBe(true);
+    expect(m.haul).toEqual({ hourglass: 1, map: 1 });
+    // The map is only good for the level it was found on
+    m.money = m.goal;
+    m.time = 0.01;
+    S.step(m, 0.02, none());
+    S.nextLevel(m, null);
+    expect(m.revealed).toBe(false);
+  });
+
+  it('snails crawl slowly and beetles scurry', () => {
+    const m = S.newMine(seeded(1));
+    const snail: S.Item = { id: 1, kind: 'snail', x: 300, y: 400, r: 12, value: 400, seed: 1, vx: 15, minX: 100, maxX: 500 };
+    const beetle: S.Item = { id: 2, kind: 'beetle', x: 300, y: 300, r: 11, value: 250, seed: 1, vx: 60, minX: 100, maxX: 500 };
+    m.items = [snail, beetle];
+    for (let i = 0; i < 60; i++) S.step(m, 1 / 60, none());
+    expect(snail.x).toBeCloseTo(315, 0);
+    expect(beetle.x).toBeCloseTo(360, 0);
+  });
+
+  it('sums up the haul in groups, all with Turkish names', () => {
+    expect(haulSummary({ 'gold-s': 2, 'gold-l': 1, gem: 1, ice: 1, 'rock-l': 3 })).toEqual([
+      { name: 'Gold', n: 3 },
+      { name: 'Gems', n: 2 },
+      { name: 'Rocks', n: 3 },
+    ]);
+    const grouped = HAUL_GROUPS.flatMap((g) => g.kinds);
+    expect(new Set(grouped)).toEqual(new Set(Object.keys(S.KINDS)));
+    for (const g of HAUL_GROUPS) expect(hasTranslation('tr', g.name), g.name).toBe(true);
+    for (const d of S.DEPTHS) expect(hasTranslation('tr', d.name), d.name).toBe(true);
   });
 });

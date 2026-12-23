@@ -89,4 +89,14 @@ describe('Secret messages', () => {
     expect(keys.size).toBeGreaterThan(40);
     expect([...keys].filter((k) => !hasTranslation('tr', k))).toEqual([]);
   });
+
+  it('rates passwords roughly', () => {
+    expect(C.passwordStrength('')).toBe(0);
+    expect(C.passwordStrength('cat')).toBe(0);
+    expect(C.passwordStrength('password')).toBe(0);
+    expect(C.passwordStrength('Otter123')).toBe(1);
+    expect(C.passwordStrength('blue otter eats figs')).toBe(2);
+    expect(C.passwordStrength('Kırmızı-Elma7!')).toBe(2);
+  });
 });
+

@@ -3,6 +3,7 @@ import * as S from './sim';
 import { drawRun } from './draw';
 import { CHARACTERS, characterById, drawCharacter, isUnlocked } from './characters';
 import { dim, mix, nightOf, THEMES, themeById } from './themes';
+import { PLACES, RUNNER_IDS } from './places';
 
 /** A small seeded random number source */
 function seeded(seed: number) {
@@ -313,5 +314,10 @@ describe('Şehir Koşusu', () => {
     }
     expect(drawn.z).toBe(plain.z);
     expect(S.finalScore(drawn)).toBe(S.finalScore(plain));
+  });
+
+  it('the light list of places and runners matches the full ones', () => {
+    expect(PLACES.map((p) => [p.id, p.name, p.icon, !!p.space])).toEqual(THEMES.map((t) => [t.id, t.name, t.icon, !!t.space]));
+    expect(RUNNER_IDS).toEqual(CHARACTERS.map((c) => c.id));
   });
 });

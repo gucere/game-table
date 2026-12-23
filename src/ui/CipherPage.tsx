@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang, useT } from '../i18n';
 import { getSettings } from '../theme/settings';
-import { lock, runSync, unlock, type Alphabet, type Method } from '../tools/cipher';
+import { lock, passwordStrength, runSync, unlock, type Alphabet, type Method } from '../tools/cipher';
 import { feedback } from './sound';
 
 interface MethodInfo {
@@ -178,6 +178,11 @@ export function CipherPage() {
                 {showPassword ? t('Hide') : t('Show')}
               </button>
             </span>
+            {password && !decode && (
+              <span className={'small cipher-strength s' + passwordStrength(password)}>
+                {[t('Easy to guess: try a longer one, or a few words together'), t('Okay'), t('Strong')][passwordStrength(password)]}
+              </span>
+            )}
           </label>
         )}
         {method === 'shift' && (
@@ -218,6 +223,11 @@ export function CipherPage() {
           <button className="btn primary" onClick={copy} disabled={!output}>
             {copied ? '✓ ' + t('Copied') : '📋 ' + t('Copy')}
           </button>
+          {typeof navigator.share === 'function' && (
+            <button className="btn" onClick={() => navigator.share({ text: output }).catch(() => {})} disabled={!output}>
+              📤 {t('Share')}
+            </button>
+          )}
           <button className="btn" onClick={swap} disabled={!output}>
             ⇅ {bothWays ? t('Use as input') : decode ? t('Scramble it again') : t('Try unscrambling it')}
           </button>

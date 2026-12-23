@@ -6,7 +6,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   plugins: [react()],
-  // ~40 games in one bundle is still only ~170 kB gzipped; no need to split it up
+  // The game rules ship together (about 430 kB gzipped on first load); big extras such as the
+  // cube, the word lists, City Run's street art and the side pages load when first opened
   build: { chunkSizeWarningLimit: 800 },
   // The database-rules check needs the Firebase emulator: run it with `npm run test:rules`
   test: { include: ['src/**/*.test.{ts,tsx}'] },

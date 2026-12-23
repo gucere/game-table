@@ -3,8 +3,7 @@
  * board; drop one close enough to its own spot and it clicks into place.
  */
 import type { GameCtx, GameResult, Seat } from '../../engine/types';
-import { THEMES } from '../runner/themes';
-import { CHARACTERS } from '../runner/characters';
+import { PLACES, RUNNER_IDS } from '../runner/places';
 
 /**
  * Two table shapes, in canvas units: tall for phones (pieces below and beside the picture)
@@ -129,11 +128,11 @@ function pickLayout(asked: string | undefined): LayoutName {
 export function setup(ctx: Pick<GameCtx, 'random' | 'options' | 'now'>): JigState {
   const [cols, rows] = SIZES[ctx.options.pieces ?? '24'] ?? SIZES['24'];
   const random = ctx.random;
-  const wanted = THEMES.find((t) => t.id === ctx.options.picture);
-  const theme = wanted ?? THEMES[Math.floor(random() * THEMES.length)];
+  const wanted = PLACES.find((t) => t.id === ctx.options.picture);
+  const theme = wanted ?? PLACES[Math.floor(random() * PLACES.length)];
   const light = ctx.options.light ?? 'any';
   const night = !theme.space && (light === 'night' || (light === 'any' && random() < 0.5));
-  const runner = CHARACTERS[Math.floor(random() * CHARACTERS.length)].id;
+  const runner = RUNNER_IDS[Math.floor(random() * RUNNER_IDS.length)];
   const seed = Math.floor(random() * 2 ** 31);
   const layout = pickLayout(ctx.options.layout);
   const pos = scatter(layout, cols, rows, random);

@@ -2547,6 +2547,15 @@ button.game-card.public-room {
   font-family: ui-monospace, Consolas, 'Courier New', monospace;
   letter-spacing: 0.04em;
 }
+.cipher-strength.s0 {
+  color: #ff8787;
+}
+.cipher-strength.s1 {
+  color: #ffd43b;
+}
+.cipher-strength.s2 {
+  color: #69db7c;
+}
 .error-text {
   color: #ff6b6b;
   margin: 0;

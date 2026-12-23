@@ -221,6 +221,21 @@ export async function unlock(locked: string, password: string): Promise<string> 
   }
 }
 
+/** A rough guide to how hard a password is to guess: 0 weak, 1 okay, 2 strong */
+export function passwordStrength(pw: string): 0 | 1 | 2 {
+  if (!pw) return 0;
+  let kinds = 0;
+  if (/[a-zçğıöşü]/.test(pw)) kinds++;
+  if (/[A-ZÇĞİÖŞÜ]/.test(pw)) kinds++;
+  if (/[0-9]/.test(pw)) kinds++;
+  if (/[^A-Za-z0-9çğıöşüÇĞİÖŞÜ]/.test(pw)) kinds++;
+  const words = pw.trim().split(/\s+/).length;
+  // Long passphrases of a few words are strong even in plain letters
+  if (pw.length >= 16 || (words >= 3 && pw.length >= 12) || (pw.length >= 12 && kinds >= 3)) return 2;
+  if (pw.length >= 8 && kinds >= 2) return 1;
+  return 0;
+}
+
 export interface Settings {
   amount: number;
   key: string;
