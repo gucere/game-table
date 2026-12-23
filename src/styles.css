@@ -2499,3 +2499,55 @@ button.game-card.public-room {
     font-size: 2rem;
   }
 }
+
+/* Secret messages */
+.cipher-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cipher-about {
+  margin: 0;
+  min-height: 2.6em;
+}
+.cipher-keys {
+  align-items: flex-end;
+  gap: 12px;
+}
+.cipher-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+.cipher-field input:not([type='range']),
+.cipher-field select {
+  font: inherit;
+}
+.cipher-text {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  resize: vertical;
+}
+.cipher-out {
+  display: block;
+  min-height: 5.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cipher-out.mono {
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+  letter-spacing: 0.04em;
+}
+.error-text {
+  color: #ff6b6b;
+  margin: 0;
+}

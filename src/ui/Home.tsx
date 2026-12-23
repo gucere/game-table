@@ -494,6 +494,16 @@ export function Home({ onEnterPublic }: { onEnterPublic?: (code: string) => void
               <span className="chip">d4 · d6 · d20 · ₺</span>
             </span>
           </a>
+          <a className="game-card" href="#/cipher">
+            <span className="game-icon" aria-hidden>
+              🔐
+            </span>
+            <span className="game-name">{t('Secret messages')}</span>
+            <span className="muted small">{t('Encrypt a message with a password or a fun code, and decrypt the ones friends send you.')}</span>
+            <span className="row">
+              <span className="chip">🔐 · 📡 · 🙈</span>
+            </span>
+          </a>
           <a className="game-card" href="#/santa">
             <span className="game-icon" aria-hidden>
               🎅

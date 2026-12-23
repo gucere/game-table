@@ -5,8 +5,8 @@
 
 type Ctx = CanvasRenderingContext2D;
 
-type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob' | 'kabuto' | 'hood' | 'tricorn' | 'helm' | 'horns' | 'wizard';
-type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel' | 'swords' | 'katana' | 'parrot' | 'shield' | 'roundshield' | 'staff';
+type Head = 'cap' | 'beanie' | 'ponytail' | 'chef' | 'scarf' | 'helmet' | 'cat' | 'gull' | 'robot' | 'alien' | 'blob' | 'kabuto' | 'hood' | 'tricorn' | 'helm' | 'horns' | 'wizard' | 'firehat' | 'penguin' | 'fox' | 'bee' | 'spiky' | 'stetson' | 'panda' | 'dino' | 'mask' | 'sheet' | 'crown';
+type Back = 'backpack' | 'skateboard' | 'satchel' | 'apron' | 'shopping' | 'lifepack' | 'tail' | 'none' | 'panel' | 'swords' | 'katana' | 'parrot' | 'shield' | 'roundshield' | 'staff' | 'tank' | 'guitar' | 'lasso' | 'cape' | 'wings' | 'dinotail' | 'foxtail' | 'bamboo';
 
 export interface Character {
   id: string;
@@ -24,6 +24,8 @@ export interface Character {
   backColor: string;
   /** A long skirt over the legs */
   skirt?: string;
+  /** Sleeves in another colour than the top */
+  arms?: string;
 }
 
 export const CHARACTERS: Character[] = [
@@ -31,18 +33,29 @@ export const CHARACTERS: Character[] = [
   { id: 'skater', name: 'Skater', unlock: 0, skin: '#c68642', hair: '#1c1c1c', top: '#2f9e44', pants: '#343a40', shoes: '#e03131', head: 'beanie', headColor: '#f2c230', back: 'skateboard', backColor: '#7048e8' },
   { id: 'student', name: 'Student', unlock: 0, skin: '#ffdbac', hair: '#8d5524', top: '#845ef7', pants: '#495057', shoes: '#ffffff', head: 'ponytail', headColor: '#e64980', back: 'satchel', backColor: '#a0522d' },
   { id: 'alien', name: 'Alien', unlock: 50, skin: '#69db7c', hair: '#69db7c', top: '#c0c6d0', pants: '#a5adba', shoes: '#5c6370', head: 'alien', headColor: '#69db7c', back: 'none', backColor: '#868e96' },
+  { id: 'penguin', name: 'Penguin', unlock: 75, skin: '#212529', hair: '#212529', top: '#212529', pants: '#f08c00', shoes: '#f59f00', head: 'penguin', headColor: '#212529', back: 'none', backColor: '#212529' },
   { id: 'chef', name: 'Chef', unlock: 100, skin: '#e0ac69', hair: '#2b2b2b', top: '#f8f9fa', pants: '#212529', shoes: '#212529', head: 'chef', headColor: '#ffffff', back: 'apron', backColor: '#dee2e6' },
+  { id: 'firefighter', name: 'Firefighter', unlock: 140, skin: '#e0ac69', hair: '#3b2a20', top: '#c99a2e', pants: '#8f6d1f', shoes: '#212529', head: 'firehat', headColor: '#e03131', back: 'tank', backColor: '#ced4da' },
   { id: 'pirate', name: 'Pirate', unlock: 180, skin: '#e0ac69', hair: '#2b1d14', top: '#7a1f1f', pants: '#3b2a1e', shoes: '#1c1c1c', head: 'tricorn', headColor: '#1c1c1c', back: 'parrot', backColor: '#2f9e44' },
   { id: 'auntie', name: 'Auntie', unlock: 250, skin: '#f1c27d', hair: '#5a3a28', top: '#9c36b5', pants: '#5a3a28', shoes: '#343a40', head: 'scarf', headColor: '#e8590c', back: 'shopping', backColor: '#2b8a3e', skirt: '#364fc7' },
+  { id: 'fox', name: 'Fox', unlock: 300, skin: '#212529', hair: '#e8590c', top: '#e8590c', pants: '#e8590c', shoes: '#212529', head: 'fox', headColor: '#e8590c', back: 'foxtail', backColor: '#e8590c' },
   { id: 'blob', name: 'Purple alien', unlock: 350, skin: '#9775fa', hair: '#9775fa', top: '#9775fa', pants: '#845ef7', shoes: '#7048e8', head: 'blob', headColor: '#9775fa', back: 'none', backColor: '#7048e8' },
+  { id: 'bee', name: 'Bee', unlock: 400, skin: '#212529', hair: '#212529', top: '#fcc419', pants: '#212529', shoes: '#212529', head: 'bee', headColor: '#212529', back: 'wings', backColor: '#d0ebff', arms: '#212529' },
   { id: 'cat', name: 'Street cat', unlock: 450, skin: '#f08c00', hair: '#f08c00', top: '#f59f00', pants: '#f59f00', shoes: '#fff4e6', head: 'cat', headColor: '#f59f00', back: 'tail', backColor: '#e67700' },
+  { id: 'rocker', name: 'Rocker', unlock: 500, skin: '#f1c27d', hair: '#212529', top: '#2b2b2b', pants: '#364fc7', shoes: '#212529', head: 'spiky', headColor: '#e64980', back: 'guitar', backColor: '#e03131' },
   { id: 'ninja', name: 'Ninja', unlock: 550, skin: '#1f2433', hair: '#1f2433', top: '#252b3b', pants: '#1f2433', shoes: '#151925', head: 'hood', headColor: '#252b3b', back: 'katana', backColor: '#1a1a1a' },
   { id: 'viking', name: 'Viking', unlock: 620, skin: '#f1c27d', hair: '#d9822b', top: '#6b4f2e', pants: '#4a4a3a', shoes: '#5a3a28', head: 'horns', headColor: '#9aa1ab', back: 'roundshield', backColor: '#8a5a32' },
+  { id: 'cowboy', name: 'Cowboy', unlock: 660, skin: '#c68642', hair: '#3b2a20', top: '#a0522d', pants: '#3b5bdb', shoes: '#5a3a28', head: 'stetson', headColor: '#b08850', back: 'lasso', backColor: '#d8b26e' },
   { id: 'gull', name: 'Seagull', unlock: 700, skin: '#ffffff', hair: '#ffffff', top: '#f8f9fa', pants: '#f76707', shoes: '#f76707', head: 'gull', headColor: '#ffffff', back: 'none', backColor: '#adb5bd' },
+  { id: 'panda', name: 'Panda', unlock: 780, skin: '#212529', hair: '#f8f9fa', top: '#f8f9fa', pants: '#212529', shoes: '#212529', head: 'panda', headColor: '#f8f9fa', back: 'bamboo', backColor: '#5c940d', arms: '#212529' },
   { id: 'samurai', name: 'Samurai', unlock: 850, skin: '#e0ac69', hair: '#1c1c1c', top: '#9b1d20', pants: '#2b2b2b', shoes: '#5a3a28', head: 'kabuto', headColor: '#2b2b2b', back: 'swords', backColor: '#1c1c1c', skirt: '#3b3b4f' },
+  { id: 'dino', name: 'Little dino', unlock: 920, skin: '#51cf66', hair: '#51cf66', top: '#40c057', pants: '#40c057', shoes: '#2b8a3e', head: 'dino', headColor: '#40c057', back: 'dinotail', backColor: '#40c057' },
   { id: 'robot', name: 'Robot', unlock: 1000, skin: '#adb5bd', hair: '#868e96', top: '#adb5bd', pants: '#868e96', shoes: '#495057', head: 'robot', headColor: '#ced4da', back: 'panel', backColor: '#495057' },
+  { id: 'hero', name: 'Superhero', unlock: 1100, skin: '#f1c27d', hair: '#1c1c1c', top: '#1c7ed6', pants: '#1c7ed6', shoes: '#e03131', head: 'mask', headColor: '#e03131', back: 'cape', backColor: '#e03131' },
   { id: 'knight', name: 'Knight', unlock: 1250, skin: '#adb5bd', hair: '#adb5bd', top: '#ced4da', pants: '#adb5bd', shoes: '#868e96', head: 'helm', headColor: '#ced4da', back: 'shield', backColor: '#1c5fa8' },
+  { id: 'ghost', name: 'Ghost', unlock: 1350, skin: '#f8f9fa', hair: '#f8f9fa', top: '#f8f9fa', pants: '#f8f9fa', shoes: '#f8f9fa', head: 'sheet', headColor: '#f8f9fa', back: 'none', backColor: '#a5d8ff' },
   { id: 'astronaut', name: 'Astronaut', unlock: 1500, skin: '#ffffff', hair: '#ffffff', top: '#f1f3f5', pants: '#e9ecef', shoes: '#868e96', head: 'helmet', headColor: '#ffffff', back: 'lifepack', backColor: '#dee2e6' },
+  { id: 'queen', name: 'Queen', unlock: 1750, skin: '#f1c27d', hair: '#7a4a2a', top: '#862e9c', pants: '#495057', shoes: '#e9b949', head: 'crown', headColor: '#e9b949', back: 'cape', backColor: '#a61e4d', skirt: '#862e9c' },
   { id: 'wizard', name: 'Wizard', unlock: 2000, skin: '#f1c27d', hair: '#f1f3f5', top: '#4c3a9e', pants: '#3b2d7a', shoes: '#3b2a1e', head: 'wizard', headColor: '#3b5bdb', back: 'staff', backColor: '#8a5a32', skirt: '#4c3a9e' },
 ];
 
@@ -315,6 +328,120 @@ function head(ctx: Ctx, ch: Character, x: number, y: number, t: number) {
       }
       break;
     }
+    case 'firehat':
+      // A tall helmet with a ridge on top and a long brim over the neck
+      circle(ctx, x, y, r, ch.hair);
+      ellipse(ctx, x, y - 0.05, 0.25, 0.08, ch.headColor);
+      ctx.fillStyle = ch.headColor;
+      ctx.beginPath();
+      ctx.arc(x, y + 0.02, 0.18, 0, Math.PI);
+      ctx.fill();
+      rect(ctx, x - 0.025, y + 0.02, 0.05, 0.2, '#a51e1e');
+      rect(ctx, x - 0.18, y + 0.03, 0.36, 0.035, '#d8f5a2');
+      break;
+    case 'penguin':
+      circle(ctx, x, y, 0.17, ch.headColor);
+      ellipse(ctx, x - 0.15, y - 0.02, 0.035, 0.07, '#fcc419', 0.3);
+      ellipse(ctx, x + 0.15, y - 0.02, 0.035, 0.07, '#fcc419', -0.3);
+      ellipse(ctx, x - 0.05, y + 0.09, 0.04, 0.025, 'rgba(255,255,255,0.18)');
+      break;
+    case 'fox':
+      // Tall pointed ears with black tips, and white cheek tufts poking out at the sides
+      ellipse(ctx, x - 0.15, y - 0.06, 0.06, 0.04, '#f8f9fa', 0.4);
+      ellipse(ctx, x + 0.15, y - 0.06, 0.06, 0.04, '#f8f9fa', -0.4);
+      circle(ctx, x, y, 0.16, ch.headColor);
+      for (const sx of [-1, 1]) {
+        tri(ctx, [x + sx * 0.16, y + 0.04, x + sx * 0.02, y + 0.13, x + sx * 0.14, y + 0.34], ch.headColor);
+        tri(ctx, [x + sx * 0.155, y + 0.24, x + sx * 0.12, y + 0.26, x + sx * 0.14, y + 0.34], '#212529');
+      }
+      break;
+    case 'bee': {
+      // A round head with a fuzzy yellow collar and two bobbing antennas
+      const bob = Math.sin(t * 11) * 0.03;
+      ctx.strokeStyle = '#212529';
+      ctx.lineWidth = 0.025;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.06, y + 0.14);
+      ctx.quadraticCurveTo(x - 0.1, y + 0.28, x - 0.18, y + 0.32 + bob);
+      ctx.moveTo(x + 0.06, y + 0.14);
+      ctx.quadraticCurveTo(x + 0.1, y + 0.28, x + 0.18, y + 0.32 - bob);
+      ctx.stroke();
+      circle(ctx, x - 0.18, y + 0.32 + bob, 0.035, '#212529');
+      circle(ctx, x + 0.18, y + 0.32 - bob, 0.035, '#212529');
+      circle(ctx, x, y, 0.16, ch.headColor);
+      ellipse(ctx, x, y - 0.13, 0.17, 0.05, '#fcc419');
+      break;
+    }
+    case 'spiky': {
+      // Spiky hair with bright tips that bounce as you run
+      const bounce = Math.sin(t * 12) * 0.02;
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI * (0.08 + (i / 6) * 0.84);
+        const bx = x + Math.cos(a) * 0.12;
+        const by = y + Math.sin(a) * 0.12;
+        const tx = x + Math.cos(a) * (0.3 + (i % 2) * 0.05) + bounce * (i % 2 ? 1 : -1);
+        const ty = y + Math.sin(a) * (0.3 + (i % 2) * 0.05);
+        const nx = -Math.sin(a) * 0.06;
+        const ny = Math.cos(a) * 0.06;
+        tri(ctx, [bx + nx, by + ny, bx - nx, by - ny, tx, ty], i % 2 ? ch.headColor : ch.hair);
+      }
+      circle(ctx, x, y, r, ch.hair);
+      break;
+    }
+    case 'stetson':
+      // A wide-brimmed hat with curled edges, a dented crown and a leather band
+      circle(ctx, x, y, r, ch.hair);
+      ellipse(ctx, x, y + 0.06, 0.32, 0.06, ch.headColor);
+      tri(ctx, [x - 0.32, y + 0.06, x - 0.26, y + 0.06, x - 0.33, y + 0.12], ch.headColor);
+      tri(ctx, [x + 0.32, y + 0.06, x + 0.26, y + 0.06, x + 0.33, y + 0.12], ch.headColor);
+      tri(ctx, [x - 0.15, y + 0.06, x + 0.15, y + 0.06, x + 0.13, y + 0.28, x - 0.13, y + 0.28], ch.headColor);
+      ellipse(ctx, x, y + 0.28, 0.13, 0.035, '#8a6a3a');
+      rect(ctx, x - 0.15, y + 0.08, 0.3, 0.035, '#5a3a28');
+      break;
+    case 'panda':
+      circle(ctx, x - 0.13, y + 0.13, 0.065, '#212529');
+      circle(ctx, x + 0.13, y + 0.13, 0.065, '#212529');
+      circle(ctx, x, y, 0.17, ch.headColor);
+      break;
+    case 'dino':
+      // A dino costume hood with orange spikes over the top
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI * (0.2 + i * 0.2);
+        const bx = x + Math.cos(a) * 0.15;
+        const by = y + 0.02 + Math.sin(a) * 0.15;
+        tri(ctx, [bx - 0.05, by, bx + 0.05, by, x + Math.cos(a) * 0.27, y + 0.02 + Math.sin(a) * 0.27], '#fd7e14');
+      }
+      circle(ctx, x, y + 0.02, 0.17, ch.headColor);
+      ellipse(ctx, x - 0.05, y + 0.1, 0.05, 0.03, 'rgba(255,255,255,0.2)');
+      break;
+    case 'mask': {
+      // A mask band tied at the back, its ends fluttering
+      const flap = Math.sin(t * 14) * 0.05;
+      circle(ctx, x, y, r, ch.hair);
+      rect(ctx, x - 0.165, y + 0.01, 0.33, 0.055, ch.headColor);
+      ctx.strokeStyle = ch.headColor;
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 0.04);
+      ctx.quadraticCurveTo(x - 0.14, y + 0.02 + flap, x - 0.28, y - 0.06 - flap);
+      ctx.moveTo(x, y + 0.04);
+      ctx.quadraticCurveTo(x + 0.14, y + 0.02 - flap, x + 0.26, y - 0.1 + flap);
+      ctx.stroke();
+      break;
+    }
+    case 'crown':
+      // Long hair under a gold crown with jewels
+      ellipse(ctx, x, y - 0.13, 0.18, 0.22, ch.hair);
+      circle(ctx, x, y, 0.16, ch.hair);
+      rect(ctx, x - 0.14, y + 0.1, 0.28, 0.06, ch.headColor);
+      for (const dx of [-0.11, 0, 0.11]) tri(ctx, [dx + x - 0.045, y + 0.15, dx + x + 0.045, y + 0.15, dx + x, y + 0.27], ch.headColor);
+      circle(ctx, x - 0.07, y + 0.13, 0.018, '#e03131');
+      circle(ctx, x + 0.07, y + 0.13, 0.018, '#1c7ed6');
+      circle(ctx, x, y + 0.27, 0.02, '#f8f9fa');
+      break;
+    case 'sheet':
+      circle(ctx, x, y, 0.2, ch.headColor);
+      break;
     case 'robot':
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.28, ch.headColor);
       rect(ctx, x - 0.16, y - 0.14, 0.32, 0.05, '#868e96');
@@ -491,6 +618,111 @@ function back(ctx: Ctx, ch: Character, t: number, swing: number) {
       ctx.restore();
       break;
     }
+    case 'tank':
+      // An air tank with straps and a valve
+      rect(ctx, -0.11, 0.64, 0.22, 0.48, c);
+      circle(ctx, 0, 1.12, 0.11, c);
+      rect(ctx, -0.03, 1.2, 0.06, 0.06, '#495057');
+      rect(ctx, -0.11, 0.66, 0.22, 0.04, 'rgba(0,0,0,0.2)');
+      rect(ctx, -0.22, 0.86, 0.44, 0.04, '#343a40');
+      break;
+    case 'guitar':
+      // A guitar slung across the back, the neck over the right shoulder
+      ctx.save();
+      ctx.translate(0.02, 0.86);
+      ctx.rotate(-0.6);
+      rect(ctx, -0.025, 0.1, 0.05, 0.6, '#5a3a28');
+      rect(ctx, -0.04, 0.66, 0.08, 0.1, '#212529');
+      ellipse(ctx, 0, -0.08, 0.17, 0.13, c);
+      ellipse(ctx, 0, 0.1, 0.13, 0.1, c);
+      circle(ctx, 0, 0.0, 0.035, '#212529');
+      rect(ctx, -0.07, -0.16, 0.14, 0.03, '#f8f9fa');
+      ctx.restore();
+      ctx.strokeStyle = '#212529';
+      ctx.lineWidth = 0.025;
+      ctx.beginPath();
+      ctx.moveTo(-0.2, 1.14);
+      ctx.lineTo(0.18, 0.66);
+      ctx.stroke();
+      break;
+    case 'lasso': {
+      // A belt with a buckle and a coiled rope swinging at the hip
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#5a3a28');
+      rect(ctx, -0.04, 0.61, 0.08, 0.07, '#ced4da');
+      const ly = 0.56 - swing * 0.04;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 0.03;
+      for (const rr of [0.1, 0.075]) {
+        ctx.beginPath();
+        ctx.ellipse(0.3, ly, rr, rr * 1.1, 0.2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'cape': {
+      // A cape from the shoulders, rippling behind
+      const w = Math.sin(t * 9) * 0.04;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(-0.24, 1.16);
+      ctx.lineTo(0.24, 1.16);
+      ctx.quadraticCurveTo(0.34 + w, 0.7, 0.34 - w, 0.3);
+      ctx.quadraticCurveTo(0.17, 0.36 + w, 0, 0.3);
+      ctx.quadraticCurveTo(-0.17, 0.36 - w, -0.34 + w, 0.3);
+      ctx.quadraticCurveTo(-0.34 - w, 0.7, -0.24, 1.16);
+      ctx.fill();
+      rect(ctx, -0.04, 0.4, 0.08, 0.7, 'rgba(0,0,0,0.12)');
+      if (ch.head === 'crown') {
+        // A white fur collar with black spots
+        rect(ctx, -0.25, 1.1, 0.5, 0.08, '#f8f9fa');
+        for (let i = 0; i < 4; i++) circle(ctx, -0.17 + i * 0.11, 1.14, 0.012, '#212529');
+      } else rect(ctx, -0.24, 1.12, 0.48, 0.05, '#fcc419');
+      break;
+    }
+    case 'wings': {
+      // Two see-through wings buzzing fast
+      const buzz = 0.75 + Math.abs(Math.sin(t * 40)) * 0.25;
+      ctx.globalAlpha = 0.75;
+      for (const sx of [-1, 1]) {
+        ellipse(ctx, sx * 0.2, 1.08, 0.2 * buzz, 0.1, c, sx * 0.5);
+        ellipse(ctx, sx * 0.17, 0.92, 0.13 * buzz, 0.07, c, sx * -0.3);
+      }
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case 'dinotail': {
+      // A chunky tail swishing side to side
+      const s = Math.sin(t * 6) * 0.1;
+      tri(ctx, [-0.13, 0.7, 0.13, 0.7, 0.42 + s, 0.12], c);
+      for (let i = 0; i < 3; i++) {
+        const k = 0.25 + i * 0.22;
+        const px = k * (0.42 + s);
+        const py = 0.7 - k * 0.58;
+        tri(ctx, [px - 0.05, py + 0.03, px + 0.05, py - 0.03, px + 0.06, py + 0.09], '#fd7e14');
+      }
+      break;
+    }
+    case 'foxtail': {
+      // A big bushy tail with a white tip, wagging
+      const s = Math.sin(t * 6) * 0.15;
+      ellipse(ctx, 0.26 + s * 0.5, 0.52, 0.12, 0.26, c, 0.5 + s);
+      const tipX = 0.26 + s * 0.5 + Math.sin(0.5 + s) * 0.2;
+      const tipY = 0.52 - Math.cos(0.5 + s) * 0.2;
+      circle(ctx, tipX, tipY, 0.07, '#f8f9fa');
+      break;
+    }
+    case 'bamboo': {
+      // A bamboo stalk over the shoulder with a couple of leaves
+      ctx.save();
+      ctx.translate(0.05, 0.9 - swing * 0.03);
+      ctx.rotate(-0.7);
+      rect(ctx, -0.03, -0.45, 0.06, 0.95, c);
+      for (const ny of [-0.25, 0.02, 0.28]) rect(ctx, -0.04, ny, 0.08, 0.025, '#2b8a3e');
+      ellipse(ctx, 0.08, 0.45, 0.09, 0.03, '#82c91e', 0.6);
+      ellipse(ctx, -0.07, 0.4, 0.08, 0.03, '#82c91e', -0.5);
+      ctx.restore();
+      break;
+    }
     case 'tail': {
       const s = Math.sin(t * 6) * 0.12;
       ctx.strokeStyle = c;
@@ -508,13 +740,49 @@ function back(ctx: Ctx, ch: Character, t: number, swing: number) {
   }
 }
 
+/** A floating sheet ghost: no legs, a wavy hem and little arms waving */
+function drawGhost(ctx: Ctx, ch: Character, p: Pose) {
+  const t = p.time;
+  const low = p.slide ? 0.55 : 1;
+  const base = 0.12 + Math.sin(t * 4) * 0.05 + p.tuck * 0.5;
+  const top = base + 1.25 * low;
+  const w = 0.27;
+  ellipse(ctx, 0, 0.02, 0.2, 0.04, 'rgba(0,0,0,0.15)');
+  ctx.fillStyle = 'rgba(165,216,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, (base + top) / 2, w + 0.1, (top - base) / 2 + 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const flap = Math.sin(t * 8) * 0.08;
+  ellipse(ctx, -w - 0.02, base + 0.75 * low, 0.07, 0.14, ch.top, 0.6 + flap);
+  ellipse(ctx, w + 0.02, base + 0.75 * low, 0.07, 0.14, ch.top, -0.6 - flap);
+  ctx.fillStyle = ch.top;
+  ctx.beginPath();
+  ctx.moveTo(-w, base);
+  ctx.lineTo(-w, top - w);
+  ctx.arc(0, top - w, w, Math.PI, 0, true);
+  ctx.lineTo(w, base);
+  // A wavy hem that ripples as it floats
+  const n = 4;
+  for (let i = 0; i < n; i++) {
+    const x0 = w - (i * 2 * w) / n;
+    const x1 = w - ((i + 1) * 2 * w) / n;
+    const dip = 0.09 + Math.sin(t * 6 + i) * 0.03;
+    ctx.quadraticCurveTo((x0 + x1) / 2, base - dip, x1, base);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ellipse(ctx, -0.08, top - 0.12, 0.06, 0.09, 'rgba(255,255,255,0.6)');
+  rect(ctx, -0.12, base + 0.3 * low, 0.24, 0.02, 'rgba(0,0,0,0.05)');
+}
+
 /**
  * Draws a character with its feet at (0, 0), y going up, one unit per metre. The context should
  * already be flipped so y points up.
  */
 export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
   const { swing, tuck, time } = p;
-  const animal = ch.head === 'cat' || ch.head === 'gull';
+  if (ch.head === 'sheet') return drawGhost(ctx, ch, p);
+  const animal = ['cat', 'gull', 'penguin', 'fox', 'panda', 'bee', 'dino'].includes(ch.head);
   if (p.slide) {
     // Low and leaning back
     rect(ctx, -0.22, 0, 0.18, 0.18, ch.skirt ?? ch.pants);
@@ -534,7 +802,7 @@ export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
   }
   // Legs, or a long skirt with just the feet showing
   const lift = (s: number) => tuck + Math.max(0, s) * 0.15;
-  const legW = ch.head === 'gull' ? 0.05 : 0.14;
+  const legW = ch.head === 'gull' ? 0.05 : ch.head === 'penguin' || ch.head === 'bee' ? 0.08 : 0.14;
   if (ch.skirt) {
     rect(ctx, -0.17, lift(swing), 0.13, 0.3, ch.pants);
     rect(ctx, 0.04, lift(-swing), 0.13, 0.3, ch.pants);
@@ -569,17 +837,33 @@ export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
       ellipse(ctx, 0, -0.5, 0.06, 0.1, '#343a40');
       ctx.restore();
     }
+  } else if (ch.head === 'penguin') {
+    // Little flippers paddling at the sides
+    const flap = Math.sin(time * 12) * 0.2;
+    ellipse(ctx, -0.25, 0.86, 0.05, 0.2, ch.top, 0.35 + flap);
+    ellipse(ctx, 0.25, 0.86, 0.05, 0.2, ch.top, -0.35 - flap);
   } else {
-    rect(ctx, -0.3, 0.75 + swing * 0.1, 0.1, 0.38, ch.top);
-    rect(ctx, 0.2, 0.75 - swing * 0.1, 0.1, 0.38, ch.top);
+    rect(ctx, -0.3, 0.75 + swing * 0.1, 0.1, 0.38, ch.arms ?? ch.top);
+    rect(ctx, 0.2, 0.75 - swing * 0.1, 0.1, 0.38, ch.arms ?? ch.top);
     circle(ctx, -0.25, 0.74 + swing * 0.1, 0.055, ch.skin);
     circle(ctx, 0.25, 0.74 - swing * 0.1, 0.055, ch.skin);
   }
   // Body
   if (animal) {
-    ellipse(ctx, 0, 0.88, 0.24, 0.32, ch.top);
+    if (ch.head === 'penguin') ellipse(ctx, 0, 0.74, 0.27, 0.52, ch.top);
+    else ellipse(ctx, 0, 0.88, 0.24, 0.32, ch.top);
     if (ch.head === 'cat') for (const dy of [0.72, 0.86, 1.0]) rect(ctx, -0.16, dy, 0.32, 0.04, '#e67700');
     if (ch.head === 'gull') ellipse(ctx, 0, 0.95, 0.16, 0.22, '#dee2e6');
+    if (ch.head === 'panda') ellipse(ctx, 0, 1.08, 0.25, 0.12, '#212529');
+    if (ch.head === 'dino') for (let i = 0; i < 4; i++) tri(ctx, [-0.05, 0.68 + i * 0.13, 0.05, 0.68 + i * 0.13, 0, 0.78 + i * 0.13], '#fd7e14');
+    if (ch.head === 'bee') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, 0.88, 0.24, 0.32, 0, 0, Math.PI * 2);
+      ctx.clip();
+      for (const dy of [0.64, 0.82, 1.0]) rect(ctx, -0.25, dy, 0.5, 0.08, '#212529');
+      ctx.restore();
+    }
   } else if (ch.head === 'robot') {
     rect(ctx, -0.24, 0.6, 0.48, 0.58, ch.top);
     rect(ctx, -0.24, 0.6, 0.48, 0.06, '#868e96');
@@ -602,6 +886,15 @@ export function drawCharacter(ctx: Ctx, ch: Character, p: Pose) {
     } else if (ch.head === 'wizard') {
       // A rope belt
       rect(ctx, -0.22, 0.66, 0.44, 0.035, '#e9b949');
+    } else if (ch.head === 'firehat') {
+      // Reflective stripes on the coat
+      rect(ctx, -0.22, 0.7, 0.44, 0.045, '#d8f5a2');
+      rect(ctx, -0.22, 0.98, 0.44, 0.045, '#d8f5a2');
+    } else if (ch.head === 'spiky') {
+      // Studs across the shoulders of the jacket
+      for (let i = 0; i < 5; i++) circle(ctx, -0.16 + i * 0.08, 1.1, 0.018, '#ced4da');
+    } else if (ch.head === 'mask') {
+      rect(ctx, -0.22, 0.62, 0.44, 0.05, '#fcc419');
     }
   }
   back(ctx, ch, time, swing);
