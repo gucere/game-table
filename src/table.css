@@ -170,6 +170,60 @@ button.pcard {
   box-shadow: inset 0 0 0 2px #8ab4ff;
 }
 
+.back-waves .back-inner {
+  background:
+    radial-gradient(circle at 50% 0, transparent 5px, #7fd1f5 5.5px 6.5px, transparent 7px) 0 0 / 14px 8px,
+    radial-gradient(circle at 50% 0, transparent 5px, #3b9fd8 5.5px 6.5px, transparent 7px) 7px 4px / 14px 8px,
+    #0d3b66;
+  box-shadow: inset 0 0 0 2px #cfefff;
+}
+.back-lattice .back-inner {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 6px, #e8c27a 6px 7px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, #e8c27a 6px 7px),
+    #3b2a1a;
+  box-shadow: inset 0 0 0 2px #e8c27a;
+}
+.back-dots .back-inner {
+  background:
+    radial-gradient(circle, #fff 0 2px, transparent 2.5px) 0 0 / 9px 9px,
+    radial-gradient(circle, #fff 0 2px, transparent 2.5px) 4.5px 4.5px / 9px 9px,
+    #e4572e;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.back-checker .back-inner {
+  background: conic-gradient(#26262b 25%, #f4f1ea 0 50%, #26262b 0 75%, #f4f1ea 0) 0 0 / 12px 12px;
+  box-shadow: inset 0 0 0 2px #e63946;
+}
+.back-sunburst .back-inner {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #f7b32b 0 10deg, #f26419 10deg 20deg);
+  box-shadow: inset 0 0 0 2px #fff3d6;
+}
+.back-plum .back-inner {
+  background:
+    linear-gradient(135deg, #9d4edd 25%, transparent 25%) -6px 0 / 12px 12px,
+    linear-gradient(225deg, #9d4edd 25%, transparent 25%) -6px 0 / 12px 12px,
+    linear-gradient(315deg, #9d4edd 25%, transparent 25%) 0 0 / 12px 12px,
+    linear-gradient(45deg, #9d4edd 25%, transparent 25%) 0 0 / 12px 12px,
+    #3c096c;
+  box-shadow: inset 0 0 0 2px #e0aaff;
+}
+.back-mosaic .back-inner {
+  background:
+    radial-gradient(circle at 0 0, #2a9d8f 0 30%, transparent 31%) 0 0 / 12px 12px,
+    radial-gradient(circle at 100% 100%, #e9c46a 0 30%, transparent 31%) 0 0 / 12px 12px,
+    radial-gradient(circle at 100% 0, #e76f51 0 30%, transparent 31%) 0 0 / 12px 12px,
+    #264653;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.back-leaves .back-inner {
+  background:
+    radial-gradient(ellipse 30% 55% at 30% 50%, #6a994e 60%, transparent 62%) 0 0 / 14px 14px,
+    radial-gradient(ellipse 30% 55% at 70% 50%, #a7c957 60%, transparent 62%) 7px 7px / 14px 14px,
+    #f2e8cf;
+  box-shadow: inset 0 0 0 2px #386641;
+}
+
 /* hands */
 .hand {
   display: flex;
@@ -326,6 +380,24 @@ button.pcard {
 }
 .tile.tiles-dark .tile-num[style*='#1d1d1d'] {
   color: #f1f1f1 !important;
+}
+.tile.tiles-mint {
+  background: linear-gradient(180deg, #effff8, #c9eedd);
+}
+.tile.tiles-rose {
+  background: linear-gradient(180deg, #fff2f5, #f6cfd8);
+}
+.tile.tiles-sky {
+  background: linear-gradient(180deg, #f0f8ff, #cfe3f6);
+}
+.tile.tiles-wood {
+  background: repeating-linear-gradient(95deg, rgba(120, 70, 30, 0.08) 0 2px, transparent 2px 6px), linear-gradient(180deg, #f3dcb0, #dcb67c);
+}
+.tile.tiles-marble {
+  background:
+    linear-gradient(125deg, transparent 40%, rgba(140, 140, 155, 0.28) 42%, transparent 46%),
+    linear-gradient(60deg, transparent 60%, rgba(140, 140, 155, 0.22) 62%, transparent 65%),
+    linear-gradient(180deg, #fcfcfc, #e2e2e6);
 }
 .tile-sm {
   --tw: 28px;

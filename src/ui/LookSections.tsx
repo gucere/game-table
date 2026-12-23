@@ -1,13 +1,32 @@
 import type { ReactNode } from 'react';
 import { useT } from '../i18n';
 import { updateSettings, useSettings } from '../theme/settings';
-import { CARD_BACKS, PIECE_SETS, THEMES, TILE_STYLES } from '../theme/themes';
+import { BOARD_STYLES, CARD_BACKS, FONTS, MAZE_STYLES, PIECE_SETS, PUZZLE_TABLES, THEMES, TILE_STYLES, type MazeStyle } from '../theme/themes';
 import { card } from '../games/cards/cards';
 import { PlayingCard } from '../games/cards/CardView';
 import { TileView } from '../games/tiles/TileView';
 
-export type LookPart = 'theme' | 'pieces' | 'cardBack' | 'cardFace' | 'tiles';
-export const ALL_LOOKS: LookPart[] = ['theme', 'pieces', 'cardBack', 'cardFace', 'tiles'];
+export type LookPart = 'theme' | 'font' | 'pieces' | 'cardBack' | 'cardFace' | 'tiles' | 'board' | 'maze' | 'puzzle';
+export const ALL_LOOKS: LookPart[] = ['theme', 'font', 'pieces', 'cardBack', 'cardFace', 'tiles', 'board', 'maze', 'puzzle'];
+
+/** A tiny maze in the colours of a Labirent style */
+function MazeMini({ m }: { m: MazeStyle }) {
+  return (
+    <svg viewBox="0 0 60 60" aria-hidden="true">
+      <rect width="60" height="60" fill={m.floor} />
+      <path
+        d="M4 4H56V56H4ZM16 4V28M16 40V56M28 16V44M28 16H44M40 28V56M44 28H56M4 40H16"
+        fill="none"
+        stroke={m.wall}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        style={{ filter: `drop-shadow(0 0 2px ${m.glow})` }}
+      />
+      <path d="M10 10V34H22V50H34" fill="none" stroke={m.trail} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="34" cy="50" r="4.5" fill={m.ball} />
+    </svg>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useT();
@@ -34,6 +53,18 @@ export function LookSections({ parts = ALL_LOOKS }: { parts?: LookPart[] }) {
                 <span className="swatch-accent" style={{ background: th.vars['--accent'] }} />
               </span>
               <span className="small">{t(th.name)}</span>
+            </button>
+          ))}
+        </Section>
+      )}
+      {has('font') && (
+        <Section title="Lettering">
+          {FONTS.map((f) => (
+            <button key={f.id} className={'swatch' + (s.font === f.id ? ' on' : '')} aria-pressed={s.font === f.id} onClick={() => updateSettings({ font: f.id })}>
+              <span className="swatch-preview font-mini" style={{ fontFamily: f.stack }}>
+                Aa <small>123</small>
+              </span>
+              <span className="small">{t(f.name)}</span>
             </button>
           ))}
         </Section>
@@ -96,6 +127,40 @@ export function LookSections({ parts = ALL_LOOKS }: { parts?: LookPart[] }) {
                 ))}
               </span>
               <span className="small">{t(ts.name)}</span>
+            </button>
+          ))}
+        </Section>
+      )}
+      {has('board') && (
+        <Section title="Chess and dama boards">
+          {BOARD_STYLES.map((b) => (
+            <button key={b.id} className={'swatch' + (s.board === b.id ? ' on' : '')} aria-pressed={s.board === b.id} onClick={() => updateSettings({ board: b.id })}>
+              <span className="swatch-preview board-mini" style={{ ['--l' as string]: b.light, ['--d' as string]: b.dark, ['--f' as string]: b.frame }} />
+              <span className="small">{t(b.name)}</span>
+            </button>
+          ))}
+        </Section>
+      )}
+      {has('maze') && (
+        <Section title="Maze look">
+          {MAZE_STYLES.map((m) => (
+            <button key={m.id} className={'swatch' + (s.maze === m.id ? ' on' : '')} aria-pressed={s.maze === m.id} onClick={() => updateSettings({ maze: m.id })}>
+              <span className="swatch-preview plain" style={{ background: m.bg }}>
+                <MazeMini m={m} />
+              </span>
+              <span className="small">{t(m.name)}</span>
+            </button>
+          ))}
+        </Section>
+      )}
+      {has('puzzle') && (
+        <Section title="Jigsaw table">
+          {PUZZLE_TABLES.map((pt) => (
+            <button key={pt.id} className={'swatch' + (s.puzzleTable === pt.id ? ' on' : '')} aria-pressed={s.puzzleTable === pt.id} onClick={() => updateSettings({ puzzleTable: pt.id })}>
+              <span className="swatch-preview table-mini" style={{ background: pt.bg }}>
+                <span style={{ background: pt.board }} />
+              </span>
+              <span className="small">{t(pt.name)}</span>
             </button>
           ))}
         </Section>

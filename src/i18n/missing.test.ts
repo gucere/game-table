@@ -29,3 +29,15 @@ it('every game has a Turkish and an international name, tagline and rules', () =
 it('every interface string has Turkish', () => {
   expect(missingTurkish()).toEqual([]);
 });
+
+it('every look in Customize has a unique id and a Turkish name', async () => {
+  const L = await import('../theme/themes');
+  const lists: { id: string; name: string }[][] = [L.THEMES, L.PIECE_SETS, L.CARD_BACKS, L.TILE_STYLES, L.BOARD_STYLES, L.FONTS, L.MAZE_STYLES, L.PUZZLE_TABLES];
+  for (const list of lists) {
+    expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
+    expect(list.filter((x) => !hasTranslation('tr', x.name)).map((x) => x.name)).toEqual([]);
+  }
+  for (const title of ['Table background', 'Lettering', 'Player colors', 'Card backs', 'Card faces', 'Okey tiles', 'Chess and dama boards', 'Maze look', 'Jigsaw table']) {
+    expect(hasTranslation('tr', title)).toBe(true);
+  }
+});

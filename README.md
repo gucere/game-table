@@ -34,7 +34,7 @@ Free, open-source classic games that run entirely in the browser.
 - **Game night:** pick a few games that fit your table and play them in a row with one scoreboard (3 points a win, 1 a draw). Works on one device and online.
 - **Sounds and vibration:** small sound effects made in the browser (no sound files) for moves, your turn, wins, chat and achievements, and a buzz on phones. Volume and both switches are in Customize.
 - **Colorblind-friendly colors:** one switch in Customize gives player colors that stay apart for the common kinds of color blindness and turns word-game marks blue and orange.
-- **Customizable:** table backgrounds, player colors, card backs, two- or four-color card faces, and Okey tile styles, from the Customize page or the 🎨 button during a game. The host can also change the rules mid-game; they apply from the next round.
+- **Customizable:** 19 table backgrounds, 6 lettering styles (all from fonts already on your device), 7 player color sets, 14 card backs, two- or four-color card faces, 8 Okey tile styles, 8 chess and dama boards, 7 maze looks and 6 jigsaw tables, from the Customize page or the 🎨 button during a game (it shows the ones that matter for that game). The host can also change the rules mid-game; they apply from the next round.
 
 ## Games
 

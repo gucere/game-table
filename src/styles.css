@@ -468,6 +468,32 @@ a.game-card:hover {
   gap: 6px;
   border: 1px solid var(--border);
 }
+.swatch-preview.board-mini {
+  background: conic-gradient(var(--l) 25%, var(--d) 0 50%, var(--l) 0 75%, var(--d) 0) 0 0 / 50% 50%;
+  border: 5px solid var(--f);
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  background-size: 25% 25%;
+}
+.swatch-preview.font-mini {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.swatch-preview.font-mini small {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.swatch-preview svg {
+  height: 100%;
+  border-radius: 6px;
+}
+.swatch-preview.table-mini span {
+  width: 26px;
+  height: 38px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
 .swatch-accent {
   position: absolute;
   right: 8px;

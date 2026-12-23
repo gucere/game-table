@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps, GameDef } from '../../engine/types';
 import { t as tx } from '../../i18n';
+import { useSettings } from '../../theme/settings';
+import { MAZE_STYLES, type MazeStyle } from '../../theme/themes';
 import * as L from './logic';
 
 /** Canvas size in units, and canvas pixels per unit */
@@ -14,22 +16,24 @@ const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 
 /** The walls never change during a game, so draw them once */
-function paintWalls(v: L.MazeView, cell: number) {
+function paintWalls(v: L.MazeView, cell: number, look: MazeStyle) {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE * U;
   const ctx = c.getContext('2d')!;
   ctx.scale(U, U);
-  ctx.fillStyle = '#0d1426';
+  ctx.fillStyle = look.bg;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = look.floor;
   ctx.fillRect(MARGIN, MARGIN, v.w * cell, v.h * cell);
   // Start and finish squares
   ctx.fillStyle = 'rgba(80, 200, 120, 0.22)';
   ctx.fillRect(MARGIN, MARGIN, cell, cell);
   ctx.fillStyle = 'rgba(233, 196, 106, 0.22)';
   ctx.fillRect(MARGIN + (v.goal % v.w) * cell, MARGIN + Math.floor(v.goal / v.w) * cell, cell, cell);
-  ctx.strokeStyle = '#8fb8ff';
+  ctx.strokeStyle = look.wall;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(2, cell * 0.14);
-  ctx.shadowColor = 'rgba(120, 170, 255, 0.6)';
+  ctx.shadowColor = look.glow;
   ctx.shadowBlur = cell * 0.25;
   ctx.beginPath();
   for (let i = 0; i < v.w * v.h; i++) {
@@ -82,7 +86,11 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
   const canvas = useRef<HTMLCanvasElement>(null);
   const fog = useRef<HTMLCanvasElement | null>(null);
   const cell = (SIZE - 2 * MARGIN) / Math.max(v.w, v.h);
-  const walls = useMemo(() => paintWalls(v, cell), [v.open, v.w, v.h, cell]);
+  const lookId = useSettings().maze;
+  const look = MAZE_STYLES.find((m) => m.id === lookId) ?? MAZE_STYLES[0];
+  const walls = useMemo(() => paintWalls(v, cell, look), [v.open, v.w, v.h, cell, look]);
+  const lookRef = useRef(look);
+  lookRef.current = look;
   const [hintUntil, setHintUntil] = useState(0);
   const latest = useRef(v);
   latest.current = v;
@@ -162,7 +170,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         if (s.trail.length > 1) {
-          ctx.strokeStyle = 'rgba(255, 207, 92, 0.38)';
+          ctx.strokeStyle = lookRef.current.trail;
           ctx.lineWidth = cell * 0.2;
           ctx.beginPath();
           s.trail.forEach((i, n) => {
@@ -178,7 +186,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
         if (left > 0) {
           const path = L.route(s, s.pos, s.goal);
           ctx.globalAlpha = Math.min(1, left / 600);
-          ctx.strokeStyle = '#7ee0a1';
+          ctx.strokeStyle = lookRef.current.hint;
           ctx.lineWidth = cell * 0.12;
           ctx.setLineDash([cell * 0.2, cell * 0.25]);
           ctx.lineDashOffset = -time * cell;
@@ -201,7 +209,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
           }
           const f = fog.current.getContext('2d')!;
           f.globalCompositeOperation = 'source-over';
-          f.fillStyle = '#03050c';
+          f.fillStyle = lookRef.current.fog;
           f.fillRect(0, 0, SIZE, SIZE);
           f.globalCompositeOperation = 'destination-out';
           f.fillStyle = 'rgba(0,0,0,0.45)';
@@ -232,11 +240,12 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
 
         // You
         const rad = cell * 0.31;
-        ctx.fillStyle = 'rgba(255, 207, 92, 0.3)';
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = lookRef.current.ball;
         ctx.beginPath();
         ctx.arc(px, py, rad * 1.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#ffcf5c';
+        ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.arc(px, py, rad, 0, Math.PI * 2);
         ctx.fill();
@@ -357,6 +366,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.MazeView, L.MazeMove>)
       <canvas
         ref={canvas}
         className="maze-canvas"
+        style={{ background: look.bg }}
         width={SIZE * U}
         height={SIZE * U}
         onPointerDown={down}

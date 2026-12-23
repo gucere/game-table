@@ -5,8 +5,8 @@ import { useT } from '../i18n';
 import { LookSections, type LookPart } from './LookSections';
 import { OptionsForm } from './Setup';
 
-const CARD_GAMES = new Set(['batak', 'esli-batak', 'balayi-batagi', '3-5-8', 'uclu-gommeli', 'king', 'pisti', 'papaz-kacti', '51', 'konken', 'holdem', 'poker', 'hearts', 'spades', 'durak', 'bluff', 'solitaire']);
-const TILE_GAMES = new Set(['okey', 'okey-101']);
+const CARD_GAMES = new Set(['batak', 'esli-batak', 'balayi-batagi', '3-5-8', 'uclu-gommeli', 'king', 'pisti', 'papaz-kacti', '51', 'konken', 'holdem', 'poker', 'hearts', 'spades', 'durak', 'bluff', 'solitaire', 'bric', 'dost-kazigi', 'kemps', 'pis-yedili', 'garbage', 'trash']);
+const TILE_GAMES = new Set(['okey', 'okey-101', 'esli-101', 'tas-yagmuru', 'tas-esle']);
 
 /** Which appearance settings make a visible difference in this game */
 export function lookPartsFor(game: GameDef): LookPart[] {
@@ -14,6 +14,10 @@ export function lookPartsFor(game: GameDef): LookPart[] {
   if (game.maxPlayers > 1) parts.push('pieces');
   if (CARD_GAMES.has(game.id)) parts.push('cardBack', 'cardFace');
   if (TILE_GAMES.has(game.id)) parts.push('tiles');
+  if (game.id === 'satranc' || game.id === 'dama') parts.push('board');
+  if (game.id === 'labirent') parts.push('maze');
+  if (game.id === 'yapboz') parts.push('puzzle');
+  parts.push('font');
   return parts;
 }
 

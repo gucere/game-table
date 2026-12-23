@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardProps, GameDef } from '../../engine/types';
 import { t as tx } from '../../i18n';
 import { playSound } from '../../ui/sound';
+import { useSettings } from '../../theme/settings';
+import { PUZZLE_TABLES } from '../../theme/themes';
 import * as S from '../runner/sim';
 import { drawRun, H, W } from '../runner/draw';
 import { characterById } from '../runner/characters';
@@ -112,6 +114,8 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.JigView, L.JigMove>) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [guide, setGuide] = useState(false);
+  const tableId = useSettings().puzzleTable;
+  const table = PUZZLE_TABLES.find((x) => x.id === tableId) ?? PUZZLE_TABLES[0];
   const [, setTick] = useState(0);
   const pieces = useMemo(() => cutPieces(v), [v.seed, v.cols, v.rows, v.picture.place, v.picture.night, v.picture.runner]);
   const p = L.pieceSize(v);
@@ -125,7 +129,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.JigView, L.JigMove>) {
     if (!ctx) return;
     ctx.setTransform(U, 0, 0, U, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = '#101726';
+    ctx.fillStyle = table.board;
     ctx.fillRect(b.x, b.y, b.w, b.h);
     if (guide || done) {
       ctx.globalAlpha = done ? 1 : 0.22;
@@ -249,7 +253,7 @@ function Board({ view: v, canMove, onMove }: BoardProps<L.JigView, L.JigMove>) {
         <canvas
           ref={canvas}
           className="jig-canvas"
-          style={{ aspectRatio: `${cw} / ${ch}` }}
+          style={{ aspectRatio: `${cw} / ${ch}`, background: table.bg }}
           width={cw * U}
           height={ch * U}
           onPointerDown={down}

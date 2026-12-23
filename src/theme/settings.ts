@@ -11,6 +11,14 @@ export interface Settings {
   cardFace: 'two' | 'four';
   /** Okey tile style */
   tiles: string;
+  /** Chess and dama square colours: see BOARD_STYLES */
+  board: string;
+  /** Interface lettering: see FONTS */
+  font: string;
+  /** Labirent colours: see MAZE_STYLES */
+  maze: string;
+  /** The table under a Yapboz: see PUZZLE_TABLES */
+  puzzleTable: string;
   /** Interface language */
   lang: 'en' | 'tr';
   /** Colorblind-friendly colors (players, word-game marks) */
@@ -34,7 +42,7 @@ function browserLang(): 'en' | 'tr' {
   }
 }
 
-const DEFAULTS: Settings = { theme: 'felt', pieces: 'classic', name: '', cardBack: 'red', cardFace: 'two', tiles: 'ivory', lang: browserLang(), colorblind: false, sound: true, volume: 0.6, vibrate: true, teach: false };
+const DEFAULTS: Settings = { theme: 'felt', pieces: 'classic', name: '', cardBack: 'red', cardFace: 'two', tiles: 'ivory', board: 'wood', font: 'system', maze: 'neon', puzzleTable: 'slate', lang: browserLang(), colorblind: false, sound: true, volume: 0.6, vibrate: true, teach: false };
 
 function load(): Settings {
   try {
@@ -60,14 +68,14 @@ export function updateSettings(patch: Partial<Settings>) {
   } catch {
     /* ignore */
   }
-  applyTheme(current.theme, current.pieces, current.colorblind);
+  applyTheme(current.theme, current.pieces, current.colorblind, current.board, current.font);
   document.documentElement.lang = current.lang;
   document.title = current.lang === 'tr' ? 'Oyun Masası' : 'Game Table';
   listeners.forEach((fn) => fn());
 }
 
 export function initSettings() {
-  applyTheme(current.theme, current.pieces, current.colorblind);
+  applyTheme(current.theme, current.pieces, current.colorblind, current.board, current.font);
   document.documentElement.lang = current.lang;
   document.title = current.lang === 'tr' ? 'Oyun Masası' : 'Game Table';
 }
