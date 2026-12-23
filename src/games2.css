@@ -2424,6 +2424,42 @@
   cursor: default;
   opacity: 0.8;
 }
+.jig-wrap {
+  width: min(100%, 560px, max(260px, calc((100vh - 300px) * var(--ratio))));
+  margin: 0 auto;
+}
+.jig-wrap.wide {
+  width: min(100%, 1100px, max(320px, calc((100vh - 290px) * var(--ratio))));
+}
+.jig-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, #2c3448, #171c29);
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.maze-canvas {
+  display: block;
+  width: min(100%, 560px, max(260px, calc(100vh - 380px)));
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: #070b16;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.maze-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 6px;
+  justify-content: center;
+}
+.maze-pad .btn {
+  padding: 8px 0;
+  font-size: 1.1rem;
+}
 .run-char small {
   font-size: 0.7rem;
   opacity: 0.8;

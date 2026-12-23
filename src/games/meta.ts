@@ -30,6 +30,8 @@ export const ADDED: Record<string, string> = {
   'yalanci-zar': '2026-11-15',
   'kulaktan-kulaga-cizim': '2026-11-15',
   'sehir-kosusu': '2026-12-18',
+  yapboz: '2026-12-23',
+  labirent: '2026-12-23',
 };
 
 export const NEW_DAYS = 14;
@@ -129,6 +131,8 @@ export const LENGTH: Record<string, Length> = {
   nonogram: 'medium',
   kakuro: 'medium',
   'tas-esle': 'quick',
+  yapboz: 'medium',
+  labirent: 'quick',
 };
 
 export const LENGTH_LABEL: Record<Length, string> = {

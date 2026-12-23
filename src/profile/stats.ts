@@ -51,7 +51,7 @@ export interface FinishedGame {
 }
 
 const WORD_GAMES = ['bes-harf', 'kelime-ustasi', 'adam-asmaca', 'kelime-avi', 'kelime-zinciri', 'kelimeyi-anlat', 'isim-sehir-hayvan'];
-const PUZZLES = ['sudoku', 'kakuro', 'nonogram', 'mayin-tarlasi', 'zeka-kupu', 'birlestir', 'solitaire', 'tas-esle', 'hafiza', 'kelime-avi'];
+const PUZZLES = ['sudoku', 'kakuro', 'nonogram', 'mayin-tarlasi', 'zeka-kupu', 'birlestir', 'solitaire', 'tas-esle', 'hafiza', 'kelime-avi', 'yapboz', 'labirent'];
 const CARD_GAMES = SECTIONS[0].ids;
 const BOARD_GAMES = SECTIONS[1].ids.filter((id) => !id.includes('okey') && id !== 'kelime-ustasi' && id !== 'esli-101');
 

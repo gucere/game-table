@@ -246,6 +246,16 @@ export const GAME_TEXT_TR: Record<string, { tagline: string; rules?: string }> =
     tagline: 'Katmanlı yığından okey taşı çiftlerini eşleştir.',
     rules: 'Aynı iki taşı (aynı sayı ve renk) çiftler halinde kaldırarak tahtayı temizle. Yalnızca serbest taşı alabilirsin: üstünde başka taş olmamalı ve sağı ya da solu açık olmalı. Takıldın mı? İpucu kullan, geri al ya da kalan taşları karıştır. Her dağıtım temizlenebilir.',
   },
+  yapboz: {
+    tagline: 'Bir şehir sokağını parça parça birleştir, gündüz ya da gece.',
+    rules:
+      'Resim, Şehir Koşusu’ndan bir sokak; parçalara bölünmüş ve tahtanın etrafına dağılmış halde başlar. Bir parçayı ait olduğu yere sürükle: kendi yerine yaklaşınca yerine oturur ve orada kalır. Kenar parçaların bir tarafı düzdür, başlamak için iyi bir yerdir. Takıldın mı? Resmi tahtada silik olarak göster. Bütün parçaları yerleştirince yapboz tamamlanır; saat ne kadar sürdüğünü gösterir.',
+  },
+  labirent: {
+    tagline: 'Yepyeni bir labirentten çıkış yolunu bul.',
+    rules:
+      'Topu yeşil köşeden bayrağa götür. Ok tuşları, kaydırma ya da düğmeler topu koridor boyunca bir sonraki sapağa kadar kaydırır; topu sürükleyerek kare kare yürütebilir ya da tam önündeki bir yere dokunabilirsin. Arkanda bıraktığın iz geldiğin yolu gösterir, geri yürüyünce silinir. Işıklar kapalıyken yalnızca yakınını, bir de daha önce geçtiğin yerleri soluk olarak görürsün. Takıldın mı? Yolu bir anlığına göster. Her labirent yenidir ve dışarı çıkan tek bir yol vardır.',
+  },
   'esli-batak': {
     tagline: 'Eşli batak: ihaleyi birlikte al, birlikte bat.',
     rules:

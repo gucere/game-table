@@ -478,6 +478,113 @@ describe('51', () => {
 });
 
 describe('Solo puzzles', () => {
+  it('Yapboz pieces start off the board, snap home when close, and finish the puzzle', async () => {
+    const J = await import('./jigsaw/logic');
+    for (const layout of ['tall', 'wide'] as const)
+    for (const pieces of ['12', '24', '54', '96']) {
+      let s = J.setup({ random: rng(pieces.length), options: { pieces, layout }, now: () => 0 });
+      const p = J.pieceSize(s);
+      const { cw, ch, board } = J.layoutOf(s);
+      expect(s.layout).toBe(layout);
+      expect(s.pos.length).toBe(s.cols * s.rows);
+      expect(s.cols * s.rows).toBe(Number(pieces));
+      let overlaps = 0;
+      s.pos.forEach((a, i) => s.pos.slice(i + 1).forEach((b) => (overlaps += Math.abs(a.x - b.x) < p * 0.7 && Math.abs(a.y - b.y) < p * 0.7 ? 1 : 0)));
+      expect(overlaps).toBe(0);
+      for (const at of s.pos) {
+        const cx = at.x + p / 2;
+        const cy = at.y + p / 2;
+        const inside = cx > board.x && cx < board.x + board.w && cy > board.y && cy < board.y + board.h;
+        expect(inside).toBe(false);
+        expect(at.x).toBeGreaterThanOrEqual(0);
+        expect(at.x + p).toBeLessThanOrEqual(cw);
+        expect(at.y + p).toBeLessThanOrEqual(ch);
+      }
+      // Far away: stays loose and goes on top
+      const off = J.move(s, 0, { type: 'drop', piece: 0, x: 5, y: ch - p - 20 }, { now: () => 1 });
+      if (typeof off === 'string') throw new Error(off);
+      expect(off.placed[0]).toBe(false);
+      expect(off.order[off.order.length - 1]).toBe(0);
+      // Nearly right: clicks in
+      for (let i = 0; i < s.pos.length; i++) {
+        const h = J.home(s, i);
+        const next = J.move(s, 0, { type: 'drop', piece: i, x: h.x + p * 0.1, y: h.y - p * 0.1 }, { now: () => 5000 });
+        if (typeof next === 'string') throw new Error(next);
+        expect(next.placed[i]).toBe(true);
+        expect(next.pos[i]).toEqual(h);
+        s = next;
+      }
+      expect(J.result(s)?.message).toBe('Puzzle done in 0:05 🧩');
+      expect(typeof J.move(s, 0, { type: 'drop', piece: 0, x: 0, y: 0 }, { now: () => 6 })).toBe('string');
+    }
+  });
+
+  it('Yapboz knobs fit together: every hole meets a knob', async () => {
+    const J = await import('./jigsaw/logic');
+    const sides = J.knobs(6, 9, 12345);
+    for (let i = 0; i < 54; i++) {
+      const [top, right, bottom, left] = sides(i);
+      const c = i % 6;
+      const r = Math.floor(i / 6);
+      expect(top === 0).toBe(r === 0);
+      expect(left === 0).toBe(c === 0);
+      expect(right === 0).toBe(c === 5);
+      expect(bottom === 0).toBe(r === 8);
+      if (c < 5) expect(right).toBe(-sides(i + 1)[3]);
+      if (r < 8) expect(bottom).toBe(-sides(i + 6)[0]);
+    }
+  });
+
+  it('Labirent mazes connect every cell by exactly one route', async () => {
+    const M = await import('./maze/logic');
+    for (const size of ['small', 'medium', 'large', 'huge']) {
+      const s = M.setup({ random: rng(size.length * 7), options: { size }, now: () => 0 });
+      const n = s.w * s.h;
+      // A perfect maze has n - 1 passages and reaches every cell
+      let passages = 0;
+      for (let i = 0; i < n; i++) passages += [M.N, M.E, M.S, M.Wd].filter((b) => s.open[i] & b).length;
+      expect(passages / 2).toBe(n - 1);
+      const route = M.route(s, 0, s.goal);
+      expect(route[0]).toBe(0);
+      expect(route[route.length - 1]).toBe(s.goal);
+      for (let i = 0; i < n; i += 37) expect(M.route(s, 0, i).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('Labirent moves follow corridors, roll back the trail, and finish at the flag', async () => {
+    const M = await import('./maze/logic');
+    let s = M.setup({ random: rng(3), options: { size: 'small' }, now: () => 0 });
+    // Walls stop you
+    const blocked = ([0, 1, 2, 3] as const).find((d) => M.neighbour(s, 0, d) === null)!;
+    expect(M.move(s, 0, { type: 'go', dirs: [blocked] }, { now: () => 1 })).toBe(s);
+    // Step out and back: the trail shrinks again
+    const open = ([0, 1, 2, 3] as const).find((d) => M.neighbour(s, 0, d) !== null)!;
+    const out = M.move(s, 0, { type: 'go', dirs: [open, ((open + 2) % 4) as 0 | 1 | 2 | 3] }, { now: () => 1 });
+    if (typeof out === 'string') throw new Error(out);
+    expect(out.pos).toBe(0);
+    expect(out.trail).toEqual([0]);
+    expect(out.steps).toBe(2);
+    // A run stops at a fork, a dead end or the flag
+    const ran = M.move(s, 0, { type: 'run', dir: open }, { now: () => 1 });
+    if (typeof ran === 'string') throw new Error(ran);
+    const exits = [M.N, M.E, M.S, M.Wd].filter((b) => ran.open[ran.pos] & b).length;
+    expect(exits !== 2 || ran.pos === ran.goal).toBe(true);
+    // Walk the route out
+    const route = M.route(s, 0, s.goal);
+    const dirs = route.slice(1).map((c, i) => {
+      const d = c - route[i];
+      return (d === -s.w ? 0 : d === 1 ? 1 : d === s.w ? 2 : 3) as 0 | 1 | 2 | 3;
+    });
+    for (let i = 0; i < dirs.length; i += 50) {
+      const next = M.move(s, 0, { type: 'go', dirs: dirs.slice(i, i + 50) }, { now: () => 65000 });
+      if (typeof next === 'string') throw new Error(next);
+      s = next;
+    }
+    expect(s.pos).toBe(s.goal);
+    expect(s.trail).toEqual(route);
+    expect(M.result(s)?.message).toBe(`Out of the maze in 1:05 · ${route.length - 1} steps 🏁`);
+  });
+
   it('Birleştir merges each pair once per move', async () => {
     const M = await import('./merge/logic');
     const r = M.slide([2, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4, 'left');

@@ -62,6 +62,8 @@ export const GAME_NAMES: Record<string, { en: string; tr: string }> = {
   nonogram: { en: 'Nonogram', tr: 'Nonogram' },
   kakuro: { en: 'Kakuro', tr: 'Kakuro' },
   'tas-esle': { en: 'Tile Match', tr: 'Taş Eşle' },
+  yapboz: { en: 'Jigsaw', tr: 'Yapboz' },
+  labirent: { en: 'Maze', tr: 'Labirent' },
   'esli-batak': { en: 'Partners Batak', tr: 'Eşli Batak' },
   'esli-101': { en: 'Partners 101 Okey', tr: 'Eşli 101' },
   'iki-dogru-bir-yalan': { en: 'Two Truths and a Lie', tr: 'İki Doğru Bir Yalan' },

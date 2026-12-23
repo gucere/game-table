@@ -71,6 +71,8 @@ import { superXox } from './superxox';
 import { liarsDice } from './liarsdice';
 import { telephone } from './telephone';
 import { runner } from './runner';
+import { jigsaw } from './jigsaw';
+import { maze } from './maze';
 import { addTeaching } from './teach';
 
 /** Playable games. To add one: write a GameDef in its own folder and list it here. */
@@ -156,6 +158,8 @@ export const GAMES: GameDef[] = [
   liarsDice,
   telephone,
   runner,
+  jigsaw,
+  maze,
 ];
 
 addTeaching(GAMES);
