@@ -1,9 +1,19 @@
+import { CREATIVE_THEMES, WORLD_THEMES, type ThemeSpec } from './themes-more';
+
 export interface Theme {
   id: string;
   name: string;
+  /** Which heading it sits under in Customize (classics when missing) */
+  group?: 'classic' | 'creative' | 'world';
   /** CSS custom properties applied to :root */
   vars: Record<string, string>;
 }
+
+export const THEME_GROUPS = [
+  { id: 'classic', name: 'Classics' },
+  { id: 'creative', name: 'Creative' },
+  { id: 'world', name: 'Around the world' },
+] as const;
 
 const dark = {
   '--text': '#f4f1ea',
@@ -23,7 +33,7 @@ const light = {
   '--shadow': '0 10px 30px rgba(60,40,20,0.15)',
 };
 
-export const THEMES: Theme[] = [
+const CLASSIC_THEMES: Theme[] = [
   {
     id: 'felt',
     name: 'Card table',
@@ -256,6 +266,22 @@ export const THEMES: Theme[] = [
     },
   },
 ];
+
+const fromSpec = (t: ThemeSpec): Theme => ({
+  id: t.id,
+  name: t.name,
+  group: t.group,
+  vars: {
+    ...(t.mode === 'dark' ? dark : light),
+    '--bg': t.bg,
+    '--accent': t.accent,
+    '--accent-text': t.accentText,
+    '--board': t.board,
+    '--board-line': t.line,
+  },
+});
+
+export const THEMES: Theme[] = [...CLASSIC_THEMES, ...CREATIVE_THEMES.map(fromSpec), ...WORLD_THEMES.map(fromSpec)];
 
 /** Player colors, per seat. Chosen to stay distinct on every background. */
 export const PIECE_SETS: { id: string; name: string; colors: string[] }[] = [

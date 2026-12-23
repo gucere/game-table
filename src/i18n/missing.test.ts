@@ -37,7 +37,16 @@ it('every look in Customize has a unique id and a Turkish name', async () => {
     expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
     expect(list.filter((x) => !hasTranslation('tr', x.name)).map((x) => x.name)).toEqual([]);
   }
-  for (const title of ['Table background', 'Lettering', 'Player colors', 'Card backs', 'Card faces', 'Okey tiles', 'Chess and dama boards', 'Maze look', 'Jigsaw table']) {
+  for (const title of ['Table background', 'Lettering', 'Player colors', 'Card backs', 'Card faces', 'Okey tiles', 'Chess and dama boards', 'Maze look', 'Jigsaw table', ...L.THEME_GROUPS.map((g) => g.name)]) {
     expect(hasTranslation('tr', title)).toBe(true);
+  }
+});
+
+it('every table background is in a group and has readable text colours', async () => {
+  const L = await import('../theme/themes');
+  expect(L.THEMES.length).toBeGreaterThanOrEqual(50);
+  for (const th of L.THEMES) {
+    expect(L.THEME_GROUPS.some((g) => g.id === (th.group ?? 'classic'))).toBe(true);
+    for (const k of ['--bg', '--text', '--muted', '--surface', '--accent', '--accent-text', '--board', '--board-line']) expect(th.vars[k], `${th.id} ${k}`).toBeTruthy();
   }
 });

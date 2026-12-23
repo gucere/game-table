@@ -494,6 +494,13 @@ a.game-card:hover {
   border-radius: 3px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
+.swatch-group {
+  grid-column: 1 / -1;
+  margin: 6px 0 -2px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
 .swatch-accent {
   position: absolute;
   right: 8px;

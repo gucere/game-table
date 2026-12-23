@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { updateSettings, useSettings } from '../theme/settings';
-import { BOARD_STYLES, CARD_BACKS, FONTS, MAZE_STYLES, PIECE_SETS, PUZZLE_TABLES, THEMES, TILE_STYLES, type MazeStyle } from '../theme/themes';
+import { BOARD_STYLES, CARD_BACKS, FONTS, MAZE_STYLES, PIECE_SETS, PUZZLE_TABLES, THEME_GROUPS, THEMES, TILE_STYLES, type MazeStyle } from '../theme/themes';
 import { card } from '../games/cards/cards';
 import { PlayingCard } from '../games/cards/CardView';
 import { TileView } from '../games/tiles/TileView';
@@ -47,13 +47,18 @@ export function LookSections({ parts = ALL_LOOKS }: { parts?: LookPart[] }) {
     <>
       {has('theme') && (
         <Section title="Table background">
-          {THEMES.map((th) => (
-            <button key={th.id} className={'swatch' + (s.theme === th.id ? ' on' : '')} aria-pressed={s.theme === th.id} onClick={() => updateSettings({ theme: th.id })}>
-              <span className="swatch-preview" style={{ background: th.vars['--bg'] }}>
-                <span className="swatch-accent" style={{ background: th.vars['--accent'] }} />
-              </span>
-              <span className="small">{t(th.name)}</span>
-            </button>
+          {THEME_GROUPS.map((g) => (
+            <Fragment key={g.id}>
+              <h3 className="swatch-group">{t(g.name)}</h3>
+              {THEMES.filter((th) => (th.group ?? 'classic') === g.id).map((th) => (
+                <button key={th.id} className={'swatch' + (s.theme === th.id ? ' on' : '')} aria-pressed={s.theme === th.id} onClick={() => updateSettings({ theme: th.id })}>
+                  <span className="swatch-preview" style={{ background: th.vars['--bg'] }}>
+                    <span className="swatch-accent" style={{ background: th.vars['--accent'] }} />
+                  </span>
+                  <span className="small">{t(th.name)}</span>
+                </button>
+              ))}
+            </Fragment>
           ))}
         </Section>
       )}
